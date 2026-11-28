@@ -2,8 +2,9 @@
 .env
 .env.*
 
-# Runtime data & SQLite WAL files
+# Runtime data, test fixtures & SQLite WAL files
 data/
+test_bills/
 *.db
 *.db-wal
 *.db-shm

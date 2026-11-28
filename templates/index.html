@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#d9532f" />
   <title>TaxMate — Personal Tax &amp; Receipt Ledger</title>
+  <link rel="icon" href="/favicon.ico" type="image/svg+xml" />
+  <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
@@ -338,17 +341,124 @@
     .preview-pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.4rem;
-      padding: 0.25rem 0.6rem 0.25rem 0.3rem;
+      gap: 0.45rem;
+      padding: 0.28rem 0.4rem 0.28rem 0.32rem;
       border-radius: 999px;
       background: var(--paper-2);
-      font-size: 0.76rem;
+      border: 1px solid var(--line);
+      font-size: 0.78rem;
       font-weight: 600;
+      max-width: 100%;
     }
     .preview-pill img {
       width: 22px; height: 22px;
       border-radius: 50%;
       object-fit: cover;
+      flex-shrink: 0;
+    }
+    .preview-pill span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 210px;
+    }
+    .preview-remove {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(28, 25, 23, 0.08);
+      color: var(--ink-2);
+      font-size: 0.85rem;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      transition: background var(--ease), color var(--ease);
+    }
+    .preview-remove:hover {
+      background: var(--crimson);
+      color: #fff;
+    }
+    .limit-warn {
+      margin-top: 0.55rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--crimson);
+    }
+
+    /* Live Scan Loader */
+    .scan-loader {
+      display: none;
+      margin-top: 0.9rem;
+      padding: 0.9rem 1rem;
+      border-radius: var(--radius-sm);
+      background: var(--paper);
+      border: 1px solid var(--line-strong);
+    }
+    .scan-loader.active { display: block; animation: appear 200ms ease; }
+    .scan-loader-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .scan-stage-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 0;
+    }
+    .scan-stage {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .scan-spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--line-strong);
+      border-top-color: var(--terra);
+      border-radius: 50%;
+      flex-shrink: 0;
+      animation: spinLoader 700ms linear infinite;
+    }
+    @keyframes spinLoader { to { transform: rotate(360deg); } }
+    .scan-eta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--terra);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .scan-track {
+      margin-top: 0.55rem;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--paper-2);
+      overflow: hidden;
+    }
+    .scan-bar {
+      height: 100%;
+      width: 6%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--terra), #e87a3d);
+      transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .scan-meta {
+      margin-top: 0.4rem;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      color: var(--ink-3);
+      font-family: 'JetBrains Mono', monospace;
     }
 
     /* Buttons */
@@ -401,7 +511,7 @@
       line-height: 1.65;
       color: var(--ink);
       white-space: pre-wrap;
-      max-height: 340px;
+      max-height: 410px;
       overflow-y: auto;
     }
 
@@ -516,24 +626,299 @@
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
     }
     .toast.error { background: var(--crimson); }
+
+    /* Country Switcher Pill & Onboarding Modal */
+    .country-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.44rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--card);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color var(--ease), background var(--ease);
+    }
+    .country-pill:hover { border-color: var(--terra); background: var(--terra-soft); }
+    .country-code-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.12rem 0.4rem;
+      border-radius: 5px;
+      background: var(--paper-2);
+      color: var(--terra);
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(28, 25, 23, 0.56);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.25rem;
+    }
+    .modal-backdrop.open { display: flex; animation: appear 200ms ease; }
+    .modal-card {
+      width: 100%;
+      max-width: 780px;
+      max-height: 86vh;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(28, 25, 23, 0.25);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 1.35rem 1.5rem 1rem;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .modal-head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .modal-head h2 {
+      margin: 0;
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 600;
+    }
+    .modal-head p {
+      margin: 0.3rem 0 0.85rem;
+      color: var(--ink-2);
+      font-size: 0.88rem;
+    }
+    .region-tabs {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      margin-top: 0.65rem;
+    }
+    .region-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--card);
+      color: var(--ink-2);
+      padding: 0.32rem 0.72rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .region-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .country-grid {
+      padding: 1.1rem 1.5rem 1.5rem;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 0.65rem;
+    }
+    .country-opt {
+      text-align: left;
+      padding: 0.78rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: var(--paper);
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color var(--ease), background var(--ease), transform var(--ease);
+    }
+    .country-opt:hover {
+      border-color: var(--terra);
+      background: var(--terra-soft);
+      transform: translateY(-1px);
+    }
+    .country-opt.selected {
+      border-color: var(--terra);
+      background: var(--terra-soft);
+      box-shadow: 0 0 0 2px rgba(217, 83, 47, 0.16);
+    }
+    .country-opt-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .country-opt-meta {
+      margin-top: 0.22rem;
+      font-size: 0.76rem;
+      color: var(--ink-2);
+    }
   </style>
 </head>
 <body>
+  <!-- Country / Region Picker Modal (auto-opens unless signed in with a saved country) -->
+  <div id="country-modal" class="modal-backdrop {{ 'open' if show_country_modal else '' }}" role="dialog" aria-modal="true" aria-labelledby="country-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-head-top">
+          <h2 id="country-modal-title">Choose Your Country or Region</h2>
+          <button id="close-country-modal" type="button" class="btn btn-secondary" style="padding:0.35rem 0.75rem; font-size:0.8rem; {{ '' if country_selected else 'display:none;' }}">Close</button>
+        </div>
+        <p>Select from 50 supported countries to apply local personal income tax brackets, currency, sales tax / VAT rules, and advisor regulations.</p>
+        <input id="country-search" class="input" type="text" placeholder="Search country, currency, or tax authority (e.g. United States, UK, India, UAE, Germany)..." />
+        <div class="region-tabs">
+          <button type="button" class="region-btn active" data-region="All">All (50)</button>
+          <button type="button" class="region-btn" data-region="Americas">Americas</button>
+          <button type="button" class="region-btn" data-region="Europe">Europe</button>
+          <button type="button" class="region-btn" data-region="Asia-Pacific">Asia-Pacific</button>
+          <button type="button" class="region-btn" data-region="Middle East & Africa">Middle East &amp; Africa</button>
+        </div>
+      </div>
+      <div id="country-grid" class="country-grid"></div>
+    </div>
+  </div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-mark">TaxMate<span>.</span></div>
-        <div class="brand-note">Pakistan FBR Ledger</div>
+        <div id="brand-note" class="brand-note">{{ country.name }} · {{ country.authority }}</div>
       </div>
 
       <nav class="nav" aria-label="Primary navigation">
         <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
         <button class="nav-btn" data-tab="history">History</button>
-        <button class="nav-btn" data-tab="calculator">FBR Calculator</button>
+        <button id="nav-calc-btn" class="nav-btn" data-tab="calculator">{{ country.authority }} Calculator</button>
         <button class="nav-btn" data-tab="chat">Tax Advisor</button>
       </nav>
+
+      <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+        <button id="open-country-btn" type="button" class="country-pill" title="Switch country / tax jurisdiction">
+          <span id="pill-code" class="country-code-tag">{{ country.code }}</span>
+          <span id="pill-name">{{ country.name }}</span>
+          <span style="color:var(--ink-3);">▾</span>
+        </button>
+        <button id="auth-pill-btn" type="button" class="country-pill" title="Sign in to sync receipts across devices">
+          <span id="auth-pill-label">{{ current_user.name if current_user else 'Sign In' }}</span>
+        </button>
+      </div>
     </div>
   </header>
+
+  <!-- Auth Modal (Register / Sign In / Account) -->
+  <div id="auth-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-head">
+        <div class="modal-head-top">
+          <h2 id="auth-modal-title">Account Sync</h2>
+          <button id="close-auth-modal" type="button" class="btn btn-secondary" style="padding:0.35rem 0.75rem; font-size:0.8rem;">Close</button>
+        </div>
+        <p id="auth-modal-sub">Sign in or create an account to sync your receipts across devices.</p>
+      </div>
+      <div style="padding:1.25rem 1.5rem 1.5rem;">
+        <div id="auth-logged-in" style="display:none;">
+          <p style="margin:0 0 0.9rem; font-size:0.92rem;">Signed in as <strong id="auth-user-email"></strong>.</p>
+          <details style="margin-bottom:0.85rem; border:1px solid var(--line); border-radius:var(--radius-sm); padding:0.7rem 0.85rem; background:var(--paper);">
+            <summary style="cursor:pointer; font-weight:600; font-size:0.85rem;">Change Password</summary>
+            <label class="label" for="cp-current">Current Password</label>
+            <input id="cp-current" class="input" type="password" />
+            <label class="label" for="cp-new">New Password (min 8 chars)</label>
+            <input id="cp-new" class="input" type="password" />
+            <button id="cp-submit-btn" type="button" class="btn btn-primary" style="width:100%; margin-top:0.7rem;">Update Password</button>
+          </details>
+          <details style="margin-bottom:0.9rem; border:1px solid #fecdd3; border-radius:var(--radius-sm); padding:0.7rem 0.85rem; background:var(--crimson-soft);">
+            <summary style="cursor:pointer; font-weight:600; font-size:0.85rem; color:var(--crimson);">Delete Account &amp; All Data</summary>
+            <p style="margin:0.45rem 0; font-size:0.8rem; color:var(--ink-2);">Permanently deletes your account, all receipts, vault photos, budgets, and chat history.</p>
+            <input id="del-acct-pw" class="input" type="password" placeholder="Confirm password to delete" />
+            <button id="del-acct-btn" type="button" class="btn btn-danger" style="width:100%; margin-top:0.65rem;">Permanently Delete Account</button>
+          </details>
+          <button id="auth-logout-btn" type="button" class="btn btn-secondary" style="width:100%;">Sign Out</button>
+        </div>
+        <div id="auth-forms">
+          <div class="seg" style="margin-bottom:1rem;">
+            <button type="button" class="seg-btn active" data-auth-mode="login">Sign In</button>
+            <button type="button" class="seg-btn" data-auth-mode="register">Create Account</button>
+          </div>
+          <div id="auth-name-wrap" style="display:none;">
+            <label class="label" for="auth-name">Full Name</label>
+            <input id="auth-name" class="input" type="text" placeholder="Your name" maxlength="80" />
+          </div>
+          <label class="label" for="auth-email">Email</label>
+          <input id="auth-email" class="input" type="email" placeholder="you@example.com" maxlength="160" />
+          <label class="label" for="auth-password">Password</label>
+          <input id="auth-password" class="input" type="password" placeholder="At least 8 characters" maxlength="128" />
+          <div class="btn-row">
+            <button id="auth-submit-btn" type="button" class="btn btn-primary" style="flex:1;">Sign In</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inline Receipt Edit Modal -->
+  <div id="edit-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="modal-head">
+        <div class="modal-head-top">
+          <h2 id="edit-modal-title">Edit Receipt</h2>
+          <button id="close-edit-modal" type="button" class="btn btn-secondary" style="padding:0.35rem 0.75rem; font-size:0.8rem;">Close</button>
+        </div>
+        <p style="margin-bottom:0;">Fix any OCR typo, date, category, or tax amount.</p>
+      </div>
+      <div style="padding:1.25rem 1.5rem 1.5rem;">
+        <input id="edit-id" type="hidden" />
+        <label class="label" for="edit-vendor">Vendor / Store</label>
+        <input id="edit-vendor" class="input" type="text" maxlength="120" />
+        <div class="field-row">
+          <div>
+            <label class="label" for="edit-date">Date (YYYY-MM-DD)</label>
+            <input id="edit-date" class="input mono" type="date" />
+          </div>
+          <div>
+            <label class="label" for="edit-category">Category</label>
+            <select id="edit-category" class="select">
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div>
+            <label class="label" for="edit-total">Total (<span class="dyn-curr">{{ country.currency_code }}</span>)</label>
+            <input id="edit-total" class="input mono" type="number" min="0.01" step="0.01" />
+          </div>
+          <div>
+            <label class="label" for="edit-gst"><span class="dyn-tax-lbl">{{ country.sales_tax_label }}</span></label>
+            <input id="edit-gst" class="input mono" type="number" min="0" step="0.01" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="save-edit-btn" type="button" class="btn btn-primary" style="flex:1;">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Receipt Vault Image Viewer Modal -->
+  <div id="photo-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="photo-modal-title">
+    <div class="modal-card" style="max-width:680px;">
+      <div class="modal-head">
+        <div class="modal-head-top">
+          <h2 id="photo-modal-title">Original Receipt</h2>
+          <button id="close-photo-modal" type="button" class="btn btn-secondary" style="padding:0.35rem 0.75rem; font-size:0.8rem;">Close</button>
+        </div>
+      </div>
+      <div style="padding:1rem; background:var(--paper); text-align:center; overflow-y:auto;">
+        <img id="vault-photo-img" src="" alt="Original uploaded receipt" style="max-width:100%; max-height:70vh; border-radius:10px; border:1px solid var(--line);" />
+      </div>
+    </div>
+  </div>
 
   <main class="wrap">
     <!-- DASHBOARD -->
@@ -541,30 +926,34 @@
       <div class="page-head">
         <div>
           <h1>Expense &amp; Tax Ledger</h1>
-          <p>Log receipts, track GST paid, and keep a running estimate of your FBR income tax.</p>
+          <p id="dash-sub">Log receipts, track <span class="dyn-tax-lbl">{{ country.sales_tax_label }}</span> paid, and keep a running estimate of your <span class="dyn-auth">{{ country.authority }}</span> income tax.</p>
         </div>
-        <div class="meta-tag">Tax Year {{ tax_year }}</div>
+        <div style="display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary export-csv-btn" style="padding:0.45rem 0.85rem; font-size:0.82rem;">Export CSV</button>
+          <button type="button" class="btn btn-secondary export-pdf-btn" style="padding:0.45rem 0.85rem; font-size:0.82rem;">Export PDF Pack</button>
+          <div id="dash-year-tag" class="meta-tag">{{ country.name }} · Tax Year {{ country.tax_year }}</div>
+        </div>
       </div>
 
       <div class="metrics">
         <div class="metric">
           <div class="metric-label">Total Spending</div>
-          <div id="kpi-spend" class="metric-val">Rs. 0</div>
+          <div id="kpi-spend" class="metric-val">{{ country.currency_symbol }}0</div>
           <div id="kpi-count" class="metric-foot">0 entries recorded</div>
         </div>
         <div class="metric">
-          <div class="metric-label">GST Paid</div>
-          <div id="kpi-gst" class="metric-val">Rs. 0</div>
+          <div class="metric-label"><span class="dyn-tax-lbl">{{ country.sales_tax_label }}</span> Paid</div>
+          <div id="kpi-gst" class="metric-val">{{ country.currency_symbol }}0</div>
           <div class="metric-foot">Recorded sales tax</div>
         </div>
         <div class="metric">
-          <div class="metric-label">Annual FBR Tax</div>
-          <div id="kpi-tax" class="metric-val accent">Rs. 0</div>
+          <div class="metric-label">Annual <span class="dyn-auth">{{ country.authority }}</span> Tax</div>
+          <div id="kpi-tax" class="metric-val accent">{{ country.currency_symbol }}0</div>
           <div id="kpi-rate" class="metric-foot">Effective rate: 0%</div>
         </div>
         <div class="metric">
           <div class="metric-label">Monthly Tax</div>
-          <div id="kpi-monthly" class="metric-val">Rs. 0</div>
+          <div id="kpi-monthly" class="metric-val">{{ country.currency_symbol }}0</div>
           <div class="metric-foot">Estimated monthly deduction</div>
         </div>
       </div>
@@ -579,13 +968,13 @@
             </div>
           </div>
 
-          <label class="label" for="annual-income">Annual Salary (PKR)</label>
-          <input id="annual-income" class="input mono" type="number" value="{{ default_income }}" min="0" step="50000" />
+          <label class="label" for="annual-income">Annual Salary (<span class="dyn-curr">{{ country.currency_code }}</span>)</label>
+          <input id="annual-income" class="input mono" type="number" value="{{ country.default_income }}" min="0" step="{{ country.slider_step }}" />
 
           <!-- Manual Form -->
           <div id="mode-manual">
             <label class="label" for="exp-vendor">Vendor / Store Name</label>
-            <input id="exp-vendor" class="input" type="text" placeholder="e.g. Imtiaz Super Market, Aga Khan Lab" maxlength="120" />
+            <input id="exp-vendor" class="input" type="text" placeholder="e.g. Local Supermarket, Pharmacy, Clinic" maxlength="120" />
 
             <div class="field-row">
               <div>
@@ -604,14 +993,29 @@
 
             <div class="field-row">
               <div>
-                <label class="label" for="exp-total">Total Amount (PKR)</label>
-                <input id="exp-total" class="input mono" type="number" min="1" step="0.01" placeholder="4500" />
+                <label class="label" for="exp-total">Total Amount (<span class="dyn-curr">{{ country.currency_code }}</span>)</label>
+                <input id="exp-total" class="input mono" type="number" min="1" step="0.01" placeholder="1250" />
               </div>
               <div>
-                <label class="label" for="exp-gst">GST Included (PKR)</label>
+                <label class="label" for="exp-gst"><span class="dyn-tax-lbl">{{ country.sales_tax_label }}</span> Included (<span class="dyn-curr">{{ country.currency_code }}</span>)</label>
                 <input id="exp-gst" class="input mono" type="number" min="0" step="0.01" value="0" />
               </div>
             </div>
+
+            <details style="margin-top:0.75rem; border:1px solid var(--line); border-radius:var(--radius-sm); padding:0.6rem 0.8rem; background:var(--paper);">
+              <summary style="cursor:pointer; font-size:0.8rem; font-weight:600; color:var(--ink-2);">Foreign currency receipt? Convert to <span class="dyn-curr">{{ country.currency_code }}</span></summary>
+              <div class="field-row" style="margin-top:0.55rem;">
+                <div>
+                  <label class="label" for="fx-amount" style="margin-top:0;">Foreign Amount</label>
+                  <input id="fx-amount" class="input mono" type="number" min="0" step="0.01" placeholder="100" />
+                </div>
+                <div>
+                  <label class="label" for="fx-rate" style="margin-top:0;">Rate (1 Foreign → <span class="dyn-curr">{{ country.currency_code }}</span>)</label>
+                  <input id="fx-rate" class="input mono" type="number" min="0" step="0.0001" placeholder="278.5" />
+                </div>
+              </div>
+              <button id="fx-apply-btn" type="button" class="btn btn-secondary" style="margin-top:0.6rem; padding:0.42rem 0.8rem; font-size:0.8rem;">Apply Converted Total</button>
+            </details>
 
             <div class="btn-row">
               <button id="save-expense-btn" class="btn btn-primary" style="flex:1;">Save Receipt</button>
@@ -622,17 +1026,36 @@
           <div id="mode-scan" style="display:none; margin-top:0.85rem;">
             {% if not ocr_available %}
             <div class="notice">
-              Image OCR is currently unavailable because <strong>PaddleOCR</strong> is not installed in this Python environment. Use <strong>Manual Entry</strong>, or install <code>paddlepaddle</code> and <code>paddleocr</code> to enable receipt scanning.
+              Cloud receipt OCR requires <strong>GROQ_API_KEY</strong> in your <code>.env</code> file. Add the key and restart the server, or use <strong>Manual Entry</strong>.
             </div>
             {% endif %}
             <div id="dropzone" class="dropzone">
-              <input id="receipt-files" type="file" accept=".jpg,.jpeg,.png,.webp" multiple />
-              <strong>Drop receipt photos here or click to choose</strong>
-              <span>JPG, PNG, or WebP · Max 10 MB total</span>
+              <input id="receipt-files" type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" multiple />
+              <strong>Drop receipt photos or PDF invoices here</strong>
+              <span>JPG, PNG, WebP, or PDF · Up to {{ max_upload_files }} files per batch · Max 12 MB</span>
+            </div>
+            <div style="margin-top:0.55rem; display:flex; gap:0.5rem; align-items:center;">
+              <input id="camera-input" type="file" accept="image/*" capture="environment" style="display:none;" />
+              <button id="camera-snap-btn" type="button" class="btn btn-secondary" style="width:100%; font-size:0.84rem; padding:0.55rem;">Snap Receipt with Phone Camera</button>
             </div>
             <div id="file-previews" class="previews"></div>
+            <div id="file-limit-warn" class="limit-warn" style="display:none;"></div>
             <div class="btn-row">
               <button id="analyze-btn" class="btn btn-primary" style="flex:1;" {% if not ocr_available %}disabled{% endif %}>Scan &amp; Analyze</button>
+            </div>
+            <div id="scan-loader" class="scan-loader" aria-live="polite">
+              <div class="scan-loader-top">
+                <div class="scan-stage-wrap">
+                  <span class="scan-spinner"></span>
+                  <span id="scan-stage" class="scan-stage">Preparing images…</span>
+                </div>
+                <span id="scan-eta" class="scan-eta">Est. —</span>
+              </div>
+              <div class="scan-track"><div id="scan-bar" class="scan-bar"></div></div>
+              <div class="scan-meta">
+                <span id="scan-count">0 / 0</span>
+                <span id="scan-elapsed">0s elapsed</span>
+              </div>
             </div>
           </div>
         </div>
@@ -666,7 +1089,11 @@
       <div class="page-head">
         <div>
           <h1>Expense History</h1>
-          <p>Review spending by year, month, or individual receipt. Stored safely in SQLite.</p>
+          <p>Review spending by year, month, or individual receipt for <span class="dyn-country">{{ country.name }}</span>.</p>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary export-csv-btn" style="padding:0.45rem 0.85rem; font-size:0.82rem;">Export CSV</button>
+          <button type="button" class="btn btn-secondary export-pdf-btn" style="padding:0.45rem 0.85rem; font-size:0.82rem;">Export PDF Pack</button>
         </div>
       </div>
 
@@ -685,17 +1112,17 @@
       <div class="metrics">
         <div class="metric">
           <div class="metric-label">Period Spending</div>
-          <div id="hist-kpi-spend" class="metric-val">Rs. 0</div>
+          <div id="hist-kpi-spend" class="metric-val">{{ country.currency_symbol }}0</div>
           <div id="hist-kpi-count" class="metric-foot">0 receipts</div>
         </div>
         <div class="metric">
-          <div class="metric-label">Period GST</div>
-          <div id="hist-kpi-gst" class="metric-val">Rs. 0</div>
+          <div class="metric-label">Period <span class="dyn-tax-lbl">{{ country.sales_tax_label }}</span></div>
+          <div id="hist-kpi-gst" class="metric-val">{{ country.currency_symbol }}0</div>
           <div class="metric-foot">Total sales tax</div>
         </div>
         <div class="metric">
           <div class="metric-label">Average Receipt</div>
-          <div id="hist-kpi-avg" class="metric-val">Rs. 0</div>
+          <div id="hist-kpi-avg" class="metric-val">{{ country.currency_symbol }}0</div>
           <div class="metric-foot">Mean per entry</div>
         </div>
         <div class="metric">
@@ -712,9 +1139,40 @@
         </div>
       </div>
 
+      <!-- Monthly Category Budgets & Filing Deadline Reminder -->
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-head">
+          <div class="card-title">Monthly Budgets &amp; Filing Reminder</div>
+          <span id="deadline-badge" class="meta-tag">Filing deadline: {{ country.filing_deadline }}</span>
+        </div>
+        <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center; margin-bottom:0.9rem;">
+          <select id="budget-cat" class="select" style="max-width:210px;">
+            {% for cat in categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+          </select>
+          <input id="budget-limit" class="input mono" type="number" min="0" step="100" placeholder="Monthly limit (0 = remove)" style="max-width:230px;" />
+          <button id="save-budget-btn" type="button" class="btn btn-primary" style="padding:0.62rem 1rem;">Set Budget</button>
+        </div>
+        <div id="budget-bars" class="slabs"></div>
+      </div>
+
       <div class="split-even">
         <div class="card">
-          <div class="card-head"><div class="card-title">Receipt Ledger</div></div>
+          <div class="card-head">
+            <div class="card-title">Receipt Ledger</div>
+            <button id="bulk-delete-btn" type="button" class="btn btn-danger" style="padding:0.35rem 0.7rem; font-size:0.78rem; display:none;">Delete Selected</button>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+            <input id="ledger-search" class="input" type="text" placeholder="Search vendor or category..." style="flex:1; min-width:160px; padding:0.48rem 0.75rem; font-size:0.84rem;" />
+            <select id="ledger-sort" class="select" style="max-width:170px; padding:0.48rem 0.7rem; font-size:0.84rem;">
+              <option value="newest">Sort: Newest</option>
+              <option value="oldest">Sort: Oldest</option>
+              <option value="highest">Sort: Highest Amount</option>
+              <option value="lowest">Sort: Lowest Amount</option>
+              <option value="vendor">Sort: Vendor A–Z</option>
+            </select>
+          </div>
           <div id="hist-entries" class="table-wrap"><div class="empty">No entries loaded.</div></div>
         </div>
         <div class="card">
@@ -728,36 +1186,57 @@
     <section id="tab-calculator" class="panel">
       <div class="page-head">
         <div>
-          <h1>FBR Salary Tax Calculator</h1>
-          <p>Adjust your annual salary to calculate Tax Year {{ tax_year }} slabs and monthly take-home pay.</p>
+          <h1><span class="dyn-country">{{ country.name }}</span> <span class="dyn-auth">{{ country.authority }}</span> Tax Calculator</h1>
+          <p>Adjust your annual salary to calculate Tax Year <span class="dyn-year">{{ country.tax_year }}</span> brackets and monthly take-home pay.</p>
         </div>
       </div>
 
       <div class="card" style="margin-bottom:1.25rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
           <div>
-            <div class="metric-label">Annual Salary (PKR)</div>
-            <div id="slider-readout" class="metric-val accent" style="font-size:1.85rem;">Rs. 2,400,000</div>
+            <div class="metric-label">Annual Salary (<span class="dyn-curr">{{ country.currency_code }}</span>)</div>
+            <div id="slider-readout" class="metric-val accent" style="font-size:1.85rem;">{{ country.currency_symbol }}{{ "{:,}".format(country.default_income) }}</div>
           </div>
           <div style="min-width:220px;">
-            <input id="calc-income" class="input mono" type="number" value="2400000" step="50000" min="0" />
+            <input id="calc-income" class="input mono" type="number" value="{{ country.default_income }}" step="{{ country.slider_step }}" min="0" />
           </div>
         </div>
-        <input id="calc-slider" type="range" min="300000" max="10000000" step="50000" value="2400000" />
-        <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--ink-3);">
-          <span>Rs. 300K</span><span>Rs. 2.5M</span><span>Rs. 5M</span><span>Rs. 7.5M</span><span>Rs. 10M</span>
+        <input id="calc-slider" type="range" min="{{ country.slider_min }}" max="{{ country.slider_max }}" step="{{ country.slider_step }}" value="{{ country.default_income }}" />
+        <div id="slider-ticks" style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--ink-3);">
+          <span id="tick-min"></span><span id="tick-mid"></span><span id="tick-max"></span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.75rem; margin-top:1rem; padding-top:1rem; border-top:1px solid var(--line);">
+          <div>
+            <label class="label" for="calc-filing-status" style="margin-top:0;">Filing Status</label>
+            <select id="calc-filing-status" class="select">
+              <option value="single">Single</option>
+              <option value="married">Married / Joint</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="calc-worker-type" style="margin-top:0;">Worker Type</label>
+            <select id="calc-worker-type" class="select">
+              <option value="salaried">Salaried Employee</option>
+              <option value="self_employed">Freelancer / Self-Employed</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="calc-local-tax" style="margin-top:0;">State / Local Tax (%)</label>
+            <input id="calc-local-tax" class="input mono" type="number" min="0" max="25" step="0.5" value="0" />
+          </div>
         </div>
       </div>
 
       <div class="metrics">
         <div class="metric">
           <div class="metric-label">Annual Tax</div>
-          <div id="calc-annual" class="metric-val accent">Rs. 0</div>
+          <div id="calc-annual" class="metric-val accent">{{ country.currency_symbol }}0</div>
           <div class="metric-foot">Total yearly liability</div>
         </div>
         <div class="metric">
           <div class="metric-label">Monthly Tax</div>
-          <div id="calc-monthly" class="metric-val">Rs. 0</div>
+          <div id="calc-monthly" class="metric-val">{{ country.currency_symbol }}0</div>
           <div class="metric-foot">Monthly withholding</div>
         </div>
         <div class="metric">
@@ -767,14 +1246,14 @@
         </div>
         <div class="metric">
           <div class="metric-label">Monthly Take-Home</div>
-          <div id="calc-takehome" class="metric-val positive">Rs. 0</div>
+          <div id="calc-takehome" class="metric-val positive">{{ country.currency_symbol }}0</div>
           <div class="metric-foot">After-tax monthly pay</div>
         </div>
       </div>
 
       <div class="split-even">
         <div class="card">
-          <div class="card-head"><div class="card-title">Slab Breakdown</div></div>
+          <div class="card-head"><div class="card-title">Bracket Breakdown</div></div>
           <div id="slab-bars" class="slabs"></div>
         </div>
         <div class="card">
@@ -788,8 +1267,8 @@
     <section id="tab-chat" class="panel">
       <div class="page-head">
         <div>
-          <h1>Tax Advisor</h1>
-          <p>Ask questions about FBR rules, deductions, or your recorded expenses in English or Urdu.</p>
+          <h1><span class="dyn-country">{{ country.name }}</span> Tax Advisor</h1>
+          <p>Ask questions about <span class="dyn-auth">{{ country.authority }}</span> rules, deductions, or your recorded expenses in <span id="dyn-langs">{{ country.languages }}</span>.</p>
         </div>
         <button id="chat-clear-btn" class="btn btn-secondary">Clear Conversation</button>
       </div>
@@ -800,19 +1279,23 @@
       </div>
       {% endif %}
 
+      <div class="notice" style="margin-bottom:0.9rem;">
+        <strong>Disclaimer:</strong> Responses and tax figures are estimates based on configured national brackets (last verified {{ country.last_verified }}) and do not constitute formal legal or certified tax advice.
+      </div>
+
       <div class="card chat-box">
         <div class="prompts">
-          <button type="button" class="prompt-btn">Mera kitna tax banta hai?</button>
-          <button type="button" class="prompt-btn">Which expenses are deductible under FBR rules?</button>
-          <button type="button" class="prompt-btn">Summarize my spending so far</button>
+          <button type="button" class="prompt-btn" id="prompt-1">How much income tax do I owe this year?</button>
+          <button type="button" class="prompt-btn" id="prompt-2">Which expenses are tax deductible in {{ country.name }}?</button>
+          <button type="button" class="prompt-btn" id="prompt-3">Summarize my spending so far</button>
         </div>
 
         <div id="chat-feed" class="chat-feed">
-          <div class="msg assistant">Ask any question about Pakistan FBR income tax slabs, deductions, or your logged expenses.</div>
+          <div class="msg assistant">Ask any question about {{ country.name }} ({{ country.authority }}) income tax brackets, deductions, or your logged expenses.</div>
         </div>
 
         <div style="display:flex; gap:0.6rem;">
-          <input id="chat-input" class="input" type="text" placeholder="Type a question in English or Urdu..." maxlength="2000" />
+          <input id="chat-input" class="input" type="text" placeholder="Type a question about your taxes or receipts..." maxlength="2000" />
           <button id="chat-send-btn" class="btn btn-primary">Send</button>
         </div>
       </div>
@@ -822,7 +1305,159 @@
   <div id="toasts" class="toasts"></div>
 
   <script>
-    const fmtPKR = (n) => 'Rs. ' + Math.round(Number(n || 0)).toLocaleString('en-US');
+    const ALL_COUNTRIES = {{ countries_list | tojson }};
+    let ACTIVE_COUNTRY = {{ country | tojson }};
+    let COUNTRY_SELECTED = {{ 'true' if country_selected else 'false' }};
+    let CURRENT_USER = {{ current_user | tojson }};
+
+    const fmtMoney = (n) => ACTIVE_COUNTRY.currency_symbol + Math.round(Number(n || 0)).toLocaleString('en-US');
+    const fmtCompact = (n) => {
+      const sym = ACTIVE_COUNTRY.currency_symbol;
+      if (n >= 1e6) return sym + (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+      if (n >= 1e3) return sym + (n / 1e3).toFixed(0) + 'K';
+      return sym + n;
+    };
+    const fmtPKR = fmtMoney;
+
+    // Country Picker Modal Logic
+    const countryModal = document.getElementById('country-modal');
+    const countryGrid = document.getElementById('country-grid');
+    const countrySearch = document.getElementById('country-search');
+    const closeCountryBtn = document.getElementById('close-country-modal');
+    let activeRegionFilter = 'All';
+
+    function renderCountryGrid() {
+      const q = (countrySearch.value || '').trim().toLowerCase();
+      countryGrid.replaceChildren();
+      const filtered = ALL_COUNTRIES.filter(c => {
+        if (activeRegionFilter !== 'All' && c.region !== activeRegionFilter) return false;
+        if (!q) return true;
+        return (
+          c.name.toLowerCase().includes(q) ||
+          c.code.toLowerCase().includes(q) ||
+          c.authority.toLowerCase().includes(q) ||
+          c.currency_code.toLowerCase().includes(q)
+        );
+      });
+
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.style.gridColumn = '1 / -1';
+        empty.textContent = 'No matching countries found.';
+        countryGrid.appendChild(empty);
+        return;
+      }
+
+      filtered.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'country-opt' + (c.code === ACTIVE_COUNTRY.code ? ' selected' : '');
+
+        const top = document.createElement('div');
+        top.className = 'country-opt-name';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = c.name;
+        const codeTag = document.createElement('span');
+        codeTag.className = 'country-code-tag';
+        codeTag.textContent = c.currency_code;
+        top.append(nameSpan, codeTag);
+
+        const meta = document.createElement('div');
+        meta.className = 'country-opt-meta';
+        meta.textContent = `${c.authority} · ${c.sales_tax_label} ${c.standard_vat}`;
+
+        btn.append(top, meta);
+        btn.addEventListener('click', () => selectCountry(c.code));
+        countryGrid.appendChild(btn);
+      });
+    }
+
+    function applyCountryUI(c) {
+      ACTIVE_COUNTRY = c;
+      document.getElementById('brand-note').textContent = `${c.name} · ${c.authority}`;
+      document.getElementById('nav-calc-btn').textContent = `${c.authority} Calculator`;
+      document.getElementById('pill-code').textContent = c.code;
+      document.getElementById('pill-name').textContent = c.name;
+      document.getElementById('dash-year-tag').textContent = `${c.name} · Tax Year ${c.tax_year}`;
+      const deadlineBadge = document.getElementById('deadline-badge');
+      if (deadlineBadge) deadlineBadge.textContent = `Filing deadline: ${c.filing_deadline}`;
+      document.getElementById('dyn-langs').textContent = c.languages || 'English';
+      document.getElementById('prompt-2').textContent = `Which expenses are tax deductible in ${c.name}?`;
+
+      document.querySelectorAll('.dyn-country').forEach(el => { el.textContent = c.name; });
+      document.querySelectorAll('.dyn-auth').forEach(el => { el.textContent = c.authority; });
+      document.querySelectorAll('.dyn-curr').forEach(el => { el.textContent = c.currency_code; });
+      document.querySelectorAll('.dyn-tax-lbl').forEach(el => { el.textContent = c.sales_tax_label; });
+      document.querySelectorAll('.dyn-year').forEach(el => { el.textContent = c.tax_year; });
+
+      // Update income & slider ranges for local currency
+      const dashInc = document.getElementById('annual-income');
+      dashInc.value = c.default_income;
+      dashInc.step = c.slider_step;
+
+      const calcSliderEl = document.getElementById('calc-slider');
+      const calcInputEl = document.getElementById('calc-income');
+      calcSliderEl.min = c.slider_min;
+      calcSliderEl.max = c.slider_max;
+      calcSliderEl.step = c.slider_step;
+      calcSliderEl.value = c.default_income;
+      calcInputEl.value = c.default_income;
+      calcInputEl.step = c.slider_step;
+
+      document.getElementById('tick-min').textContent = fmtCompact(c.slider_min);
+      document.getElementById('tick-mid').textContent = fmtCompact(Math.round((c.slider_min + c.slider_max) / 2));
+      document.getElementById('tick-max').textContent = fmtCompact(c.slider_max);
+
+      document.getElementById('kpi-spend').textContent = fmtMoney(0);
+      document.getElementById('kpi-gst').textContent = fmtMoney(0);
+      renderChat([]);
+      refreshDashboardTaxKPIs();
+      runCalculator(c.default_income);
+    }
+
+    async function selectCountry(code) {
+      try {
+        const res = await fetch('/api/country', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          toast(data.error || 'Could not switch country.', true);
+          return;
+        }
+        COUNTRY_SELECTED = true;
+        closeCountryBtn.style.display = '';
+        countryModal.classList.remove('open');
+        applyCountryUI(data.country);
+        if (data.dashboard) applyDashboardData(data.dashboard);
+        renderCountryGrid();
+        toast(`Switched to ${data.country.name} (${data.country.authority} · ${data.country.currency_code})`);
+      } catch (err) {
+        toast('Network error: ' + err.message, true);
+      }
+    }
+
+    document.getElementById('open-country-btn').addEventListener('click', () => {
+      renderCountryGrid();
+      countryModal.classList.add('open');
+      setTimeout(() => countrySearch.focus(), 50);
+    });
+    closeCountryBtn.addEventListener('click', () => {
+      if (COUNTRY_SELECTED) countryModal.classList.remove('open');
+    });
+    countrySearch.addEventListener('input', renderCountryGrid);
+    document.querySelectorAll('.region-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.region-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeRegionFilter = btn.dataset.region;
+        renderCountryGrid();
+      });
+    });
+    renderCountryGrid();
 
     // Default receipt date to today
     document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
@@ -843,6 +1478,7 @@
         btn.classList.add('active');
         document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
         if (btn.dataset.tab === 'history') loadHistoryReport();
+        if (btn.dataset.tab === 'chat') loadChatHistory();
       });
     });
 
@@ -874,7 +1510,7 @@
       }
     }
 
-    function renderTable(containerId, rows) {
+    function renderTable(containerId, rows, selectable = false) {
       const box = document.getElementById(containerId);
       box.replaceChildren();
       if (!rows || !rows.length) {
@@ -882,12 +1518,16 @@
         div.className = 'empty';
         div.textContent = 'No receipts recorded yet.';
         box.appendChild(div);
+        if (selectable) updateBulkDeleteVisibility();
         return;
       }
       const table = document.createElement('table');
       const thead = document.createElement('thead');
       const trH = document.createElement('tr');
-      ['Date', 'Vendor', 'Category', 'Total', 'GST'].forEach(h => {
+      const headers = selectable
+        ? ['', 'Date', 'Vendor', 'Category', 'Total', ACTIVE_COUNTRY.sales_tax_label, 'Actions']
+        : ['Date', 'Vendor', 'Category', 'Total', ACTIVE_COUNTRY.sales_tax_label, 'Actions'];
+      headers.forEach(h => {
         const th = document.createElement('th');
         th.textContent = h;
         trH.appendChild(th);
@@ -898,6 +1538,17 @@
       const tbody = document.createElement('tbody');
       rows.forEach(r => {
         const tr = document.createElement('tr');
+
+        if (selectable) {
+          const tdChk = document.createElement('td');
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.className = 'ledger-chk';
+          chk.value = r.id || '';
+          chk.addEventListener('change', updateBulkDeleteVisibility);
+          tdChk.appendChild(chk);
+          tr.appendChild(tdChk);
+        }
 
         const tdDate = document.createElement('td');
         tdDate.className = 'mono';
@@ -921,11 +1572,34 @@
         tdGst.className = 'mono';
         tdGst.textContent = fmtPKR(r.gst_amount);
 
-        tr.append(tdDate, tdVendor, tdCat, tdTotal, tdGst);
+        const tdAct = document.createElement('td');
+        tdAct.style.whiteSpace = 'nowrap';
+        if (r.id) {
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'btn btn-secondary';
+          editBtn.style.cssText = 'padding:0.22rem 0.55rem; font-size:0.74rem; margin-right:0.35rem;';
+          editBtn.textContent = 'Edit';
+          editBtn.addEventListener('click', () => openEditModal(r));
+          tdAct.appendChild(editBtn);
+
+          if (r.has_receipt || r.receipt_file) {
+            const viewBtn = document.createElement('button');
+            viewBtn.type = 'button';
+            viewBtn.className = 'btn btn-secondary';
+            viewBtn.style.cssText = 'padding:0.22rem 0.55rem; font-size:0.74rem;';
+            viewBtn.textContent = 'Photo';
+            viewBtn.addEventListener('click', () => openPhotoModal(r));
+            tdAct.appendChild(viewBtn);
+          }
+        }
+
+        tr.append(tdDate, tdVendor, tdCat, tdTotal, tdGst, tdAct);
         tbody.appendChild(tr);
       });
       table.appendChild(tbody);
       box.appendChild(table);
+      if (selectable) updateBulkDeleteVisibility();
     }
 
     function updateHistoryDropdown(choices) {
@@ -940,9 +1614,10 @@
     }
 
     function applyDashboardData(data) {
+      const count = (data.rows || []).length;
       document.getElementById('kpi-spend').textContent = fmtPKR(data.total_spend);
       document.getElementById('kpi-gst').textContent = fmtPKR(data.total_gst);
-      document.getElementById('kpi-count').textContent = `${(data.rows || []).length} entry(s) recorded`;
+      document.getElementById('kpi-count').textContent = `${count} ${count === 1 ? 'entry' : 'entries'} recorded`;
 
       const tr = data.tax_result || {};
       document.getElementById('kpi-tax').textContent = fmtPKR(tr.annual_tax || 0);
@@ -955,9 +1630,39 @@
       updateHistoryDropdown(data.history_choices);
     }
 
-    // Manual Expense Save
+    async function refreshDashboardTaxKPIs() {
+      const income = document.getElementById('annual-income').value;
+      try {
+        const res = await fetch('/api/quick-tax', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ income }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const s = data.structured || {};
+        document.getElementById('kpi-tax').textContent = fmtPKR(s.annual_tax || 0);
+        document.getElementById('kpi-monthly').textContent = fmtPKR(s.monthly_tax || 0);
+        document.getElementById('kpi-rate').textContent = `Effective rate: ${s.effective_rate || 0}%`;
+      } catch (_) {}
+    }
+    document.getElementById('annual-income').addEventListener('change', refreshDashboardTaxKPIs);
+    refreshDashboardTaxKPIs();
+
+    // Manual Expense Save (with duplicate warning + FX converter)
+    document.getElementById('fx-apply-btn').addEventListener('click', () => {
+      const amt = parseFloat(document.getElementById('fx-amount').value || '0');
+      const rate = parseFloat(document.getElementById('fx-rate').value || '0');
+      if (amt > 0 && rate > 0) {
+        document.getElementById('exp-total').value = (amt * rate).toFixed(2);
+        toast(`Converted to ${fmtPKR(amt * rate)}`);
+      } else {
+        toast('Enter both foreign amount and exchange rate.', true);
+      }
+    });
+
     const saveBtn = document.getElementById('save-expense-btn');
-    saveBtn.addEventListener('click', async () => {
+    async function submitManualExpense(allowDuplicate = false) {
       const payload = {
         vendor: document.getElementById('exp-vendor').value.trim(),
         date: document.getElementById('exp-date').value,
@@ -965,6 +1670,7 @@
         total_amount: document.getElementById('exp-total').value,
         gst_amount: document.getElementById('exp-gst').value || 0,
         annual_income: document.getElementById('annual-income').value,
+        allow_duplicate: allowDuplicate,
       };
       saveBtn.disabled = true;
       saveBtn.textContent = 'Saving...';
@@ -975,6 +1681,12 @@
           body: JSON.stringify(payload),
         });
         const data = await res.json();
+        if (res.status === 409 && data.duplicate) {
+          if (window.confirm(data.error)) {
+            return await submitManualExpense(true);
+          }
+          return;
+        }
         if (!res.ok) {
           toast(data.error || 'Could not save receipt.', true);
           return;
@@ -990,27 +1702,111 @@
         saveBtn.disabled = false;
         saveBtn.textContent = 'Save Receipt';
       }
-    });
+    }
+    saveBtn.addEventListener('click', () => submitManualExpense(false));
 
     // Receipt Photo Upload
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('receipt-files');
     const previewStrip = document.getElementById('file-previews');
 
-    function renderPreviews(files) {
+    const MAX_UPLOAD_FILES = {{ max_upload_files }};
+    const MAX_UPLOAD_BYTES = 12 * 1024 * 1024;
+    const limitWarnEl = document.getElementById('file-limit-warn');
+    const analyzeBtn = document.getElementById('analyze-btn');
+    const ocrAvailable = {{ 'true' if ocr_available else 'false' }};
+    let selectedFiles = [];
+    let previewUrls = [];
+
+    function syncInputFiles() {
+      const dt = new DataTransfer();
+      selectedFiles.forEach(f => dt.items.add(f));
+      fileInput.files = dt.files;
+    }
+
+    function updateBatchValidationUI() {
+      const totalBytes = selectedFiles.reduce((acc, f) => acc + (f.size || 0), 0);
+      let warn = '';
+      if (selectedFiles.length > MAX_UPLOAD_FILES) {
+        warn = `${selectedFiles.length} files selected — remove ${selectedFiles.length - MAX_UPLOAD_FILES} using × to stay within the ${MAX_UPLOAD_FILES}-file limit.`;
+      } else if (totalBytes > MAX_UPLOAD_BYTES) {
+        warn = 'Selected files exceed the 12 MB limit — remove one or more files using ×.';
+      }
+      limitWarnEl.textContent = warn;
+      limitWarnEl.style.display = warn ? 'block' : 'none';
+      analyzeBtn.disabled = !ocrAvailable || Boolean(warn);
+      return !warn;
+    }
+
+    function renderPreviews() {
+      previewUrls.forEach(u => URL.revokeObjectURL(u));
+      previewUrls = [];
       previewStrip.replaceChildren();
-      Array.from(files).forEach(file => {
+
+      selectedFiles.forEach((file, idx) => {
         const pill = document.createElement('div');
         pill.className = 'preview-pill';
-        const img = document.createElement('img');
-        img.src = URL.createObjectURL(file);
+
+        const isPdf = file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf';
+        if (isPdf) {
+          const badge = document.createElement('span');
+          badge.className = 'country-code-tag';
+          badge.textContent = 'PDF';
+          pill.appendChild(badge);
+        } else {
+          const img = document.createElement('img');
+          const objUrl = URL.createObjectURL(file);
+          previewUrls.push(objUrl);
+          img.src = objUrl;
+          img.alt = file.name;
+          pill.appendChild(img);
+        }
+
         const span = document.createElement('span');
         span.textContent = file.name;
-        pill.append(img, span);
+        span.title = file.name;
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'preview-remove';
+        removeBtn.setAttribute('aria-label', `Remove ${file.name}`);
+        removeBtn.title = 'Remove file';
+        removeBtn.textContent = '×';
+        removeBtn.addEventListener('click', () => {
+          selectedFiles.splice(idx, 1);
+          syncInputFiles();
+          renderPreviews();
+        });
+
+        pill.append(span, removeBtn);
         previewStrip.appendChild(pill);
       });
+
+      updateBatchValidationUI();
     }
-    fileInput.addEventListener('change', () => renderPreviews(fileInput.files));
+
+    function addSelectedFiles(fileList) {
+      const incoming = Array.from(fileList || []);
+      incoming.forEach(f => {
+        const exists = selectedFiles.some(
+          existing => existing.name === f.name && existing.size === f.size && existing.lastModified === f.lastModified
+        );
+        if (!exists) selectedFiles.push(f);
+      });
+      syncInputFiles();
+      renderPreviews();
+      if (selectedFiles.length > MAX_UPLOAD_FILES) {
+        toast(`Max ${MAX_UPLOAD_FILES} receipts per batch — click × to remove extras.`, true);
+      }
+    }
+
+    fileInput.addEventListener('change', () => addSelectedFiles(fileInput.files));
+    const cameraInput = document.getElementById('camera-input');
+    document.getElementById('camera-snap-btn').addEventListener('click', () => cameraInput.click());
+    cameraInput.addEventListener('change', () => {
+      addSelectedFiles(cameraInput.files);
+      cameraInput.value = '';
+    });
     ['dragenter', 'dragover'].forEach(ev => dropzone.addEventListener(ev, e => {
       e.preventDefault();
       dropzone.classList.add('dragover');
@@ -1020,37 +1816,266 @@
       dropzone.classList.remove('dragover');
     }));
     dropzone.addEventListener('drop', e => {
-      fileInput.files = e.dataTransfer.files;
-      renderPreviews(fileInput.files);
+      addSelectedFiles(e.dataTransfer.files);
     });
 
-    const analyzeBtn = document.getElementById('analyze-btn');
+    const scanLoader = document.getElementById('scan-loader');
+    const scanStageEl = document.getElementById('scan-stage');
+    const scanEtaEl = document.getElementById('scan-eta');
+    const scanBarEl = document.getElementById('scan-bar');
+    const scanCountEl = document.getElementById('scan-count');
+    const scanElapsedEl = document.getElementById('scan-elapsed');
+
+    function formatEta(seconds) {
+      const s = Math.max(0, Math.ceil(seconds));
+      if (s === 0) return 'Almost done…';
+      if (s < 60) return `~${s}s left`;
+      const m = Math.floor(s / 60);
+      const rem = s % 60;
+      return `~${m}m ${rem}s left`;
+    }
+
     analyzeBtn.addEventListener('click', async () => {
+      if (!selectedFiles.length) {
+        toast('Choose at least one receipt photo first.', true);
+        return;
+      }
+      if (!updateBatchValidationUI()) return;
+
+      const totalCount = selectedFiles.length;
       const formData = new FormData();
       formData.append('annual_income', document.getElementById('annual-income').value);
-      for (const f of fileInput.files) formData.append('receipts', f);
+      for (const f of selectedFiles) formData.append('receipts', f);
 
+      // Lock queue remove buttons during scan
+      previewStrip.querySelectorAll('.preview-remove').forEach(b => { b.disabled = true; });
       analyzeBtn.disabled = true;
-      analyzeBtn.textContent = 'Scanning...';
+      analyzeBtn.textContent = 'Scanning…';
+
+      const startedAt = performance.now();
+      let etaAnchorTime = startedAt;
+      let etaAnchorSeconds = totalCount * 4 + 1.5;
+      let doneCount = 0;
+
+      scanLoader.classList.add('active');
+      scanStageEl.textContent = `Uploading ${totalCount} ${totalCount === 1 ? 'receipt' : 'receipts'}…`;
+      scanBarEl.style.width = '8%';
+      scanCountEl.textContent = `0 / ${totalCount} done`;
+      scanElapsedEl.textContent = '0s elapsed';
+      scanEtaEl.textContent = formatEta(etaAnchorSeconds);
+
+      const ticker = setInterval(() => {
+        const now = performance.now();
+        const elapsedSec = Math.floor((now - startedAt) / 1000);
+        const sinceAnchor = (now - etaAnchorTime) / 1000;
+        const predictedLeft = Math.max(1, etaAnchorSeconds - sinceAnchor);
+        scanElapsedEl.textContent = `${elapsedSec}s elapsed`;
+        scanEtaEl.textContent = formatEta(predictedLeft);
+
+        // Gently creep bar within the current item's slice so loader feels alive
+        const basePct = 8 + (doneCount / totalCount) * 82;
+        const maxSlicePct = Math.min(92, 8 + ((doneCount + 0.85) / totalCount) * 82);
+        const curPct = parseFloat(scanBarEl.style.width) || basePct;
+        if (curPct < maxSlicePct) {
+          scanBarEl.style.width = `${Math.min(maxSlicePct, curPct + 0.6).toFixed(1)}%`;
+        }
+      }, 250);
+
       try {
-        const res = await fetch('/api/analyze', { method: 'POST', body: formData });
-        const data = await res.json();
+        const res = await fetch('/api/analyze-stream', { method: 'POST', body: formData });
         if (!res.ok) {
-          toast(data.error || 'Scan failed.', true);
+          const errData = await res.json().catch(() => ({}));
+          toast(errData.error || 'Scan failed.', true);
           return;
         }
-        applyDashboardData(data);
-        toast('Receipt scan complete.');
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let completedData = null;
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            if (!line.trim()) continue;
+            let evt;
+            try { evt = JSON.parse(line); } catch (_) { continue; }
+
+            if (typeof evt.eta_seconds === 'number') {
+              etaAnchorTime = performance.now();
+              etaAnchorSeconds = evt.eta_seconds;
+              scanEtaEl.textContent = formatEta(etaAnchorSeconds);
+            }
+            if (evt.type === 'progress') {
+              scanStageEl.textContent = evt.stage || `Scanning ${evt.index} of ${evt.total}…`;
+              const pct = 10 + ((evt.index - 1) / evt.total) * 80;
+              scanBarEl.style.width = `${pct.toFixed(1)}%`;
+            } else if (evt.type === 'rate_limit') {
+              scanStageEl.textContent = evt.stage || 'Waiting for Groq rate limit…';
+            } else if (evt.type === 'duplicate') {
+              toast(`Skipped duplicate receipt: ${evt.vendor}`, true);
+            } else if (evt.type === 'item_done') {
+              doneCount = evt.index;
+              scanCountEl.textContent = `${doneCount} / ${evt.total} done`;
+              scanStageEl.textContent = `Extracted: ${evt.vendor}`;
+              const pct = 10 + (doneCount / evt.total) * 80;
+              scanBarEl.style.width = `${pct.toFixed(1)}%`;
+            } else if (evt.type === 'finalizing') {
+              scanStageEl.textContent = evt.stage || 'Building chart…';
+              scanBarEl.style.width = '95%';
+            } else if (evt.type === 'complete') {
+              completedData = evt.data;
+              scanBarEl.style.width = '100%';
+              scanStageEl.textContent = 'Complete!';
+              scanEtaEl.textContent = 'Done';
+            } else if (evt.type === 'error') {
+              toast(evt.error || 'Scan failed.', true);
+            }
+          }
+        }
+
+        if (completedData) {
+          applyDashboardData(completedData);
+          selectedFiles = [];
+          syncInputFiles();
+          renderPreviews();
+          toast('Receipt scan complete.');
+        }
       } catch (err) {
         toast('Network error: ' + err.message, true);
       } finally {
-        analyzeBtn.disabled = false;
+        clearInterval(ticker);
+        setTimeout(() => scanLoader.classList.remove('active'), 900);
+        previewStrip.querySelectorAll('.preview-remove').forEach(b => { b.disabled = false; });
         analyzeBtn.textContent = 'Scan & Analyze';
+        updateBatchValidationUI();
       }
     });
 
-    // History
+    // History, Ledger Search/Sort, Bulk Delete & Monthly Budgets
+    let currentHistoryEntries = [];
+    const bulkDeleteBtn = document.getElementById('bulk-delete-btn');
+    const ledgerSearchEl = document.getElementById('ledger-search');
+    const ledgerSortEl = document.getElementById('ledger-sort');
+
+    function updateBulkDeleteVisibility() {
+      const checked = document.querySelectorAll('.ledger-chk:checked').length;
+      bulkDeleteBtn.style.display = checked > 0 ? 'inline-flex' : 'none';
+      bulkDeleteBtn.textContent = `Delete Selected (${checked})`;
+    }
+
+    function renderFilteredHistoryLedger() {
+      const q = (ledgerSearchEl.value || '').trim().toLowerCase();
+      const sortBy = ledgerSortEl.value;
+      let rows = currentHistoryEntries.filter(r => {
+        if (!q) return true;
+        return (
+          String(r.vendor || '').toLowerCase().includes(q) ||
+          String(r.category || '').toLowerCase().includes(q) ||
+          String(r.date || '').toLowerCase().includes(q)
+        );
+      });
+      if (sortBy === 'oldest') rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
+      else if (sortBy === 'newest') rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      else if (sortBy === 'highest') rows.sort((a, b) => Number(b.total_amount || 0) - Number(a.total_amount || 0));
+      else if (sortBy === 'lowest') rows.sort((a, b) => Number(a.total_amount || 0) - Number(b.total_amount || 0));
+      else if (sortBy === 'vendor') rows.sort((a, b) => String(a.vendor || '').localeCompare(String(b.vendor || '')));
+      renderTable('hist-entries', rows, true);
+    }
+
+    ledgerSearchEl.addEventListener('input', renderFilteredHistoryLedger);
+    ledgerSortEl.addEventListener('change', renderFilteredHistoryLedger);
+
+    bulkDeleteBtn.addEventListener('click', async () => {
+      const ids = Array.from(document.querySelectorAll('.ledger-chk:checked')).map(el => el.value).filter(Boolean);
+      if (!ids.length) return;
+      const res = await fetch('/api/history/bulk-delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || 'Bulk delete failed.', true);
+        return;
+      }
+      updateHistoryDropdown(data.choices);
+      if (data.dashboard) applyDashboardData(data.dashboard);
+      toast(`Deleted ${data.deleted} receipt(s).`);
+      loadHistoryReport();
+    });
+
+    async function loadBudgets() {
+      const res = await fetch('/api/budgets');
+      if (!res.ok) return;
+      const data = await res.json();
+      const box = document.getElementById('budget-bars');
+      box.replaceChildren();
+      const entries = Object.entries(data.limits || {});
+      if (!entries.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.style.padding = '0.5rem 0';
+        empty.textContent = `No monthly budgets set for ${data.month} yet. Pick a category above to track spending limits.`;
+        box.appendChild(empty);
+        return;
+      }
+      entries.forEach(([cat, limit]) => {
+        const spent = Number((data.spent || {})[cat] || 0);
+        const pct = Math.min(100, Math.round((spent / Math.max(1, limit)) * 100));
+        const over = spent > limit;
+        const near = !over && pct >= 80;
+
+        const row = document.createElement('div');
+        const meta = document.createElement('div');
+        meta.className = 'slab-meta';
+        const left = document.createElement('span');
+        left.textContent = `${cat}${over ? ' — OVER BUDGET' : near ? ' — Near limit' : ''}`;
+        if (over) left.style.color = 'var(--crimson)';
+        else if (near) left.style.color = 'var(--ochre)';
+        const right = document.createElement('span');
+        right.className = 'mono';
+        right.textContent = `${fmtPKR(spent)} / ${fmtPKR(limit)} (${pct}%)`;
+        meta.append(left, right);
+
+        const track = document.createElement('div');
+        track.className = 'slab-track';
+        const fill = document.createElement('div');
+        fill.className = 'slab-fill';
+        fill.style.width = `${Math.max(2, pct)}%`;
+        fill.style.background = over ? 'var(--crimson)' : near ? 'var(--ochre)' : 'var(--forest)';
+        track.appendChild(fill);
+
+        row.append(meta, track);
+        box.appendChild(row);
+      });
+    }
+
+    document.getElementById('save-budget-btn').addEventListener('click', async () => {
+      const category = document.getElementById('budget-cat').value;
+      const monthly_limit = Number(document.getElementById('budget-limit').value || 0);
+      const res = await fetch('/api/budgets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, monthly_limit }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        toast(d.error || 'Could not save budget.', true);
+        return;
+      }
+      document.getElementById('budget-limit').value = '';
+      toast(monthly_limit > 0 ? `Saved monthly budget for ${category}.` : `Removed budget for ${category}.`);
+      loadBudgets();
+    });
+
     async function loadHistoryReport() {
+      loadBudgets();
       const selection = document.getElementById('history-select').value;
       if (!selection) return;
       const res = await fetch('/api/history/view', {
@@ -1067,7 +2092,8 @@
       document.getElementById('hist-kpi-top').textContent = agg.top_category || '—';
       document.getElementById('hist-summary').textContent = data.summary || '';
       setChart('hist-chart', data.chart_url, 'No chart available for this period yet.');
-      renderTable('hist-entries', data.entries || []);
+      currentHistoryEntries = data.entries || [];
+      renderFilteredHistoryLedger();
     }
 
     document.getElementById('hist-view-btn').addEventListener('click', loadHistoryReport);
@@ -1085,10 +2111,13 @@
       loadHistoryReport();
     });
 
-    // FBR Calculator
+    // Calculator (with Filing Status, Worker Type, and State/Local Tax %)
     const calcInput = document.getElementById('calc-income');
     const calcSlider = document.getElementById('calc-slider');
     const sliderReadout = document.getElementById('slider-readout');
+    const calcFilingEl = document.getElementById('calc-filing-status');
+    const calcWorkerEl = document.getElementById('calc-worker-type');
+    const calcLocalTaxEl = document.getElementById('calc-local-tax');
     let calcTimer = null;
 
     async function runCalculator(val) {
@@ -1097,7 +2126,12 @@
       const res = await fetch('/api/quick-tax', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ income }),
+        body: JSON.stringify({
+          income,
+          filing_status: calcFilingEl.value,
+          worker_type: calcWorkerEl.value,
+          local_tax_pct: Number(calcLocalTaxEl.value || 0),
+        }),
       });
       const data = await res.json();
       if (!res.ok) return;
@@ -1149,28 +2183,284 @@
       if (v <= Number(calcSlider.max)) calcSlider.value = v;
       scheduleCalc(v);
     });
+    [calcFilingEl, calcWorkerEl, calcLocalTaxEl].forEach(el => {
+      el.addEventListener('change', () => runCalculator(calcInput.value));
+    });
+    document.getElementById('tick-min').textContent = fmtCompact(ACTIVE_COUNTRY.slider_min);
+    document.getElementById('tick-mid').textContent = fmtCompact(Math.round((ACTIVE_COUNTRY.slider_min + ACTIVE_COUNTRY.slider_max) / 2));
+    document.getElementById('tick-max').textContent = fmtCompact(ACTIVE_COUNTRY.slider_max);
     runCalculator(calcInput.value);
+
+    // ── Auth Modal (Register / Sign In / Sign Out) ───────────────────────────
+    const authModal = document.getElementById('auth-modal');
+    const authPillLabel = document.getElementById('auth-pill-label');
+    const authLoggedInBox = document.getElementById('auth-logged-in');
+    const authFormsBox = document.getElementById('auth-forms');
+    const authUserEmail = document.getElementById('auth-user-email');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+    let authMode = 'login';
+
+    function renderAuthState() {
+      if (CURRENT_USER) {
+        authPillLabel.textContent = CURRENT_USER.name;
+        authLoggedInBox.style.display = 'block';
+        authFormsBox.style.display = 'none';
+        authUserEmail.textContent = `${CURRENT_USER.name} (${CURRENT_USER.email})`;
+      } else {
+        authPillLabel.textContent = 'Sign In';
+        authLoggedInBox.style.display = 'none';
+        authFormsBox.style.display = 'block';
+      }
+    }
+    renderAuthState();
+
+    document.getElementById('auth-pill-btn').addEventListener('click', () => {
+      renderAuthState();
+      authModal.classList.add('open');
+    });
+    document.getElementById('close-auth-modal').addEventListener('click', () => authModal.classList.remove('open'));
+    document.querySelectorAll('[data-auth-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-auth-mode]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        authMode = btn.dataset.authMode;
+        document.getElementById('auth-name-wrap').style.display = authMode === 'register' ? 'block' : 'none';
+        authSubmitBtn.textContent = authMode === 'register' ? 'Create Account' : 'Sign In';
+      });
+    });
+
+    authSubmitBtn.addEventListener('click', async () => {
+      const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const payload = {
+        email: document.getElementById('auth-email').value.trim(),
+        password: document.getElementById('auth-password').value,
+        name: document.getElementById('auth-name').value.trim(),
+      };
+      authSubmitBtn.disabled = true;
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          toast(data.error || 'Authentication failed.', true);
+          return;
+        }
+        CURRENT_USER = data.user;
+        renderAuthState();
+        authModal.classList.remove('open');
+        document.getElementById('auth-password').value = '';
+        if (data.dashboard) applyDashboardData(data.dashboard);
+        const mig = data.migrated_receipts ? ` (${data.migrated_receipts} receipt(s) synced)` : '';
+        toast(`Signed in as ${CURRENT_USER.name}${mig}`);
+      } catch (err) {
+        toast('Network error: ' + err.message, true);
+      } finally {
+        authSubmitBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('auth-logout-btn').addEventListener('click', async () => {
+      const res = await fetch('/api/auth/logout', { method: 'POST' });
+      const data = await res.json();
+      CURRENT_USER = null;
+      renderAuthState();
+      authModal.classList.remove('open');
+      if (data.dashboard) applyDashboardData(data.dashboard);
+      toast('Signed out.');
+    });
+
+    document.getElementById('cp-submit-btn').addEventListener('click', async () => {
+      const res = await fetch('/api/auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          current_password: document.getElementById('cp-current').value,
+          new_password: document.getElementById('cp-new').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { toast(data.error || 'Password update failed.', true); return; }
+      document.getElementById('cp-current').value = '';
+      document.getElementById('cp-new').value = '';
+      toast(data.status);
+    });
+
+    document.getElementById('del-acct-btn').addEventListener('click', async () => {
+      const password = document.getElementById('del-acct-pw').value;
+      if (!password) { toast('Enter your password to confirm deletion.', true); return; }
+      if (!window.confirm('Permanently delete your account and ALL saved receipts, photos, budgets, and chat history?')) return;
+      const res = await fetch('/api/auth/account', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      const data = await res.json();
+      if (!res.ok) { toast(data.error || 'Account deletion failed.', true); return; }
+      CURRENT_USER = null;
+      document.getElementById('del-acct-pw').value = '';
+      renderAuthState();
+      authModal.classList.remove('open');
+      if (data.dashboard) applyDashboardData(data.dashboard);
+      toast(data.status);
+    });
+
+    // Register lightweight PWA service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    // ── Inline Receipt Edit & Photo Vault Modals ─────────────────────────────
+    const editModal = document.getElementById('edit-modal');
+    const photoModal = document.getElementById('photo-modal');
+
+    function openEditModal(r) {
+      document.getElementById('edit-id').value = r.id;
+      document.getElementById('edit-vendor').value = r.vendor || '';
+      document.getElementById('edit-date').value = /^\d{4}-\d{2}-\d{2}$/.test(r.date || '') ? r.date : new Date().toISOString().slice(0, 10);
+      document.getElementById('edit-category').value = r.category || 'Other';
+      document.getElementById('edit-total').value = r.total_amount || 0;
+      document.getElementById('edit-gst').value = r.gst_amount || 0;
+      editModal.classList.add('open');
+    }
+    document.getElementById('close-edit-modal').addEventListener('click', () => editModal.classList.remove('open'));
+
+    document.getElementById('save-edit-btn').addEventListener('click', async () => {
+      const id = document.getElementById('edit-id').value;
+      const payload = {
+        vendor: document.getElementById('edit-vendor').value.trim(),
+        date: document.getElementById('edit-date').value,
+        category: document.getElementById('edit-category').value,
+        total_amount: document.getElementById('edit-total').value,
+        gst_amount: document.getElementById('edit-gst').value || 0,
+        annual_income: document.getElementById('annual-income').value,
+      };
+      const res = await fetch(`/api/expense/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        toast(data.error || 'Could not update receipt.', true);
+        return;
+      }
+      editModal.classList.remove('open');
+      if (data.dashboard) applyDashboardData(data.dashboard);
+      if (document.getElementById('tab-history').classList.contains('active')) loadHistoryReport();
+      toast('Receipt updated.');
+    });
+
+    function openPhotoModal(r) {
+      document.getElementById('photo-modal-title').textContent = `Original Receipt — ${r.vendor || 'Receipt'}`;
+      document.getElementById('vault-photo-img').src = `/receipt-image/${encodeURIComponent(r.id)}`;
+      photoModal.classList.add('open');
+    }
+    document.getElementById('close-photo-modal').addEventListener('click', () => photoModal.classList.remove('open'));
+
+    // ── 1-Click CSV & PDF Tax Pack Exports ───────────────────────────────────
+    document.querySelectorAll('.export-csv-btn').forEach(btn => {
+      btn.addEventListener('click', () => { window.location.href = '/api/export/csv'; });
+    });
+    document.querySelectorAll('.export-pdf-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const params = new URLSearchParams({
+          income: document.getElementById('annual-income').value || ACTIVE_COUNTRY.default_income,
+          filing_status: calcFilingEl.value,
+          worker_type: calcWorkerEl.value,
+          local_tax_pct: calcLocalTaxEl.value || '0',
+        });
+        window.location.href = `/api/export/pdf?${params.toString()}`;
+      });
+    });
+
+    // Load active country's saved dashboard ledger on startup
+    fetch('/api/dashboard/state').then(r => r.ok ? r.json() : null).then(d => {
+      if (d && d.rows && d.rows.length) applyDashboardData(d);
+    }).catch(() => {});
 
     // Chat
     const chatFeed = document.getElementById('chat-feed');
     const chatInput = document.getElementById('chat-input');
+
+    // Safe inline Markdown renderer (pure DOM nodes, zero innerHTML injection)
+    function appendFormattedText(parent, rawText) {
+      const lines = String(rawText || '').split('\n');
+      let ul = null;
+
+      function appendInline(target, text) {
+        const parts = text.split(/(\*\*[^*]+\*\*)/g);
+        parts.forEach(part => {
+          if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+            const strong = document.createElement('strong');
+            strong.textContent = part.slice(2, -2);
+            target.appendChild(strong);
+          } else {
+            target.appendChild(document.createTextNode(part));
+          }
+        });
+      }
+
+      lines.forEach((line, idx) => {
+        const bulletMatch = line.match(/^\s*[\*\-]\s+(.*)$/);
+        if (bulletMatch) {
+          if (!ul) {
+            ul = document.createElement('ul');
+            ul.style.margin = '0.35rem 0 0.35rem 1.1rem';
+            ul.style.padding = '0';
+            parent.appendChild(ul);
+          }
+          const li = document.createElement('li');
+          li.style.marginBottom = '0.2rem';
+          appendInline(li, bulletMatch[1]);
+          ul.appendChild(li);
+        } else {
+          ul = null;
+          if (line.trim() === '') {
+            if (idx > 0 && idx < lines.length - 1) {
+              parent.appendChild(document.createElement('br'));
+            }
+          } else {
+            const p = document.createElement('div');
+            p.style.marginBottom = '0.25rem';
+            appendInline(p, line);
+            parent.appendChild(p);
+          }
+        }
+      });
+    }
 
     function renderChat(history) {
       chatFeed.replaceChildren();
       if (!history || !history.length) {
         const div = document.createElement('div');
         div.className = 'msg assistant';
-        div.textContent = 'Ask any question about Pakistan FBR income tax slabs, deductions, or your logged expenses.';
+        div.textContent = `Ask any question about ${ACTIVE_COUNTRY.name} (${ACTIVE_COUNTRY.authority}) income tax brackets, deductions, or your logged expenses.`;
         chatFeed.appendChild(div);
         return;
       }
       history.forEach(m => {
         const div = document.createElement('div');
         div.className = 'msg ' + (m.role === 'user' ? 'user' : 'assistant');
-        div.textContent = m.content;
+        if (m.role === 'assistant') {
+          appendFormattedText(div, m.content);
+        } else {
+          div.textContent = m.content;
+        }
         chatFeed.appendChild(div);
       });
       chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    async function loadChatHistory() {
+      try {
+        const res = await fetch('/api/chat/history');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.history && data.history.length) renderChat(data.history);
+      } catch (_) {}
     }
 
     async function sendChat(override = null) {

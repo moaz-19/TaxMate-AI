@@ -18,11 +18,15 @@ Falls back gracefully to an empty-but-safe structure if the API call fails
 or the OCR text is too garbled to parse.
 """
 
+import base64
+import io
 import json
 import re
+import time
 import traceback
 
-from groq import Groq
+from groq import Groq, RateLimitError
+from PIL import Image, ImageEnhance
 
 VALID_CATEGORIES = [
     'Food & Dining',
@@ -188,3 +192,99 @@ def parse_receipt_with_llm(
     except Exception as exc:
         print(f'[llm_parser] LLM extraction failed: {exc}\n{traceback.format_exc()}')
         return _empty_result()
+
+
+def _encode_receipt_image_b64(image_path: str, max_dim: int = 1600) -> str:
+    """Resize and JPEG-encode a receipt image into a base64 string for Groq Vision."""
+    with Image.open(image_path) as img:
+        rgb = img.convert('RGB')
+        if max(rgb.size) > max_dim:
+            ratio = max_dim / max(rgb.size)
+            rgb = rgb.resize(
+                (int(rgb.size[0] * ratio), int(rgb.size[1] * ratio)),
+                Image.Resampling.LANCZOS,
+            )
+        rgb = ImageEnhance.Contrast(rgb).enhance(1.15)
+        buf = io.BytesIO()
+        rgb.save(buf, format='JPEG', quality=85, optimize=True)
+        return base64.b64encode(buf.getvalue()).decode('ascii')
+
+
+def parse_receipt_image_with_groq(
+    image_path: str,
+    api_key: str,
+    model: str = 'qwen/qwen3.8-27b',
+    on_wait=None,
+    country: dict | None = None,
+) -> dict:
+    """
+    Perform cloud OCR + structured extraction directly from a receipt image
+    using a Groq multimodal vision model.
+    """
+    if not api_key or not api_key.strip():
+        raise ValueError('GROQ_API_KEY is not configured.')
+
+    b64_img = _encode_receipt_image_b64(image_path)
+    client = Groq(api_key=api_key.strip())
+
+    country_name = country['name'] if country else 'any country'
+    tax_lbl = country['sales_tax_label'] if country else 'VAT/GST/Sales Tax'
+    curr_code = country['currency_code'] if country else 'local currency'
+
+    messages = [
+        {'role': 'system', 'content': _SYSTEM_PROMPT.replace('a Pakistani tax application', f'a global tax application (currently configured for {country_name}, {curr_code})')},
+        {
+            'role': 'user',
+            'content': [
+                {
+                    'type': 'text',
+                    'text': (
+                        f'Read all text from this receipt/invoice image (context: {country_name}, currency {curr_code}) '
+                        f'and extract the vendor, date, grand total, {tax_lbl} amount (into gst_amount), '
+                        'vendor_category, and line_items as strict JSON.'
+                    ),
+                },
+                {
+                    'type': 'image_url',
+                    'image_url': {'url': f'data:image/jpeg;base64,{b64_img}'},
+                },
+            ],
+        },
+    ]
+
+    last_exc = None
+    for attempt in range(4):
+        try:
+            response = client.chat.completions.create(
+                model=model,
+                messages=messages,
+                max_tokens=1024,
+                temperature=0.0,
+                response_format={'type': 'json_object'},
+            )
+            raw_json = response.choices[0].message.content
+            data = json.loads(raw_json)
+            return _validate_and_clean(data)
+        except RateLimitError as exc:
+            last_exc = exc
+            if attempt == 3:
+                raise
+            retry_after = None
+            resp = getattr(exc, 'response', None)
+            if resp is not None and hasattr(resp, 'headers'):
+                try:
+                    retry_after = float(resp.headers.get('retry-after', 0) or 0)
+                except (ValueError, TypeError):
+                    retry_after = None
+            if not retry_after:
+                m_wait = re.search(r'try again in\s+(\d+(?:\.\d+)?)s', str(exc), re.IGNORECASE)
+                if m_wait:
+                    retry_after = float(m_wait.group(1)) + 0.5
+            wait_s = min(35.0, max(3.0 * (attempt + 1), retry_after or 0))
+            if callable(on_wait):
+                try:
+                    on_wait(wait_s)
+                except Exception:
+                    pass
+            time.sleep(wait_s)
+    raise last_exc

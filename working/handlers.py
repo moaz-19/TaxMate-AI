@@ -8,11 +8,14 @@ import gradio as gr
 
 from .categorizer import categorize_line_items, categorize_vendor, extract_line_items_direct
 from .charting import make_receipt_chart, make_history_chart
-from .config import DEFAULT_ANNUAL_INCOME, USE_PREPROCESSED_JSON, FBR_SLABS, GROQ_MODEL, GROQ_API_KEY, JSON_FOLDER
+from .config import (
+    DEFAULT_ANNUAL_INCOME, USE_PREPROCESSED_JSON, FBR_SLABS,
+    GROQ_MODEL, GROQ_VISION_MODEL, GROQ_API_KEY, JSON_FOLDER,
+)
+from .countries import DEFAULT_COUNTRY_CODE, get_country
 from .history_manager import get_history_manager
 from .json_loader import load_structured_from_json
-from .llm_parser import parse_receipt_with_llm
-from .ocr_engine import get_ocr
+from .llm_parser import parse_receipt_image_with_groq, parse_receipt_with_llm
 from .tax_engine import compute_tax, find_deductibles
 
 
@@ -29,14 +32,6 @@ def process_images(images, annual_income_input, state: dict, request: gr.Request
         return 'No images uploaded.', None, '', pd.DataFrame(), _no_change_dropdown(), state
 
     rows = []
-    ocr  = get_ocr() if not USE_PREPROCESSED_JSON else None
-
-    # Only instantiate ReceiptPreprocessor when OCR pipeline is active
-    if not USE_PREPROCESSED_JSON:
-        from .receipt_preprocessor import ReceiptPreprocessor
-        prep = ReceiptPreprocessor()
-    else:
-        prep = None
 
     for index, image_obj in enumerate(images):
         try:
@@ -73,24 +68,12 @@ def process_images(images, annual_income_input, state: dict, request: gr.Request
                     stem = os.path.splitext(os.path.basename(image_path))[0]
                     print(f'[handlers] JSON loaded for "{stem}" — skipping OCR')
 
-            # ── PRODUCTION / fallback: run full OCR + LLM pipeline ─────────
+            # ── PRODUCTION: Cloud Vision OCR via Groq API ───────────────────
             if structured is None:
-                if ocr is None:
-                    raise ValueError(
-                        f"No matching JSON found for '{os.path.basename(image_path)}' and OCR is disabled."
-                    )
-                # OCR needs the physical temporary file path
-                result     = ocr.extract(image_path)
-                raw        = prep.clean(result['raw_text'])
-                structured = parse_receipt_with_llm(raw, GROQ_API_KEY, GROQ_MODEL)
-
-                # If LLM returned nothing, fix from OCR all_lines
-                if structured['vendor_name'] == 'Unknown':
-                    structured['vendor_name'] = prep.vendor(result['all_lines']) or 'Unknown'
-                if structured['total_amount'] == 0:
-                    structured['total_amount'] = prep.total(prep.map_urdu(raw))
-                if structured['date'] == 'Unknown':
-                    structured['date'] = prep.date(raw)
+                if not GROQ_API_KEY:
+                    raise ValueError('GROQ_API_KEY is not configured for cloud receipt OCR.')
+                structured = parse_receipt_image_with_groq(image_path, GROQ_API_KEY, GROQ_VISION_MODEL)
+                print(f'[handlers] Groq Vision ({GROQ_VISION_MODEL}) parsed "{os.path.basename(image_path)}"')
 
             vendor          = structured['vendor_name']
             date            = structured['date']
@@ -107,13 +90,6 @@ def process_images(images, annual_income_input, state: dict, request: gr.Request
                 if lt > 0:
                     line_cats[name] = round(lt, 2)
 
-            # Regex fallback if still empty
-            if not line_cats and not USE_PREPROCESSED_JSON:
-                raw_text  = prep.clean(result['raw_text']) if result else ''
-                line_cats = categorize_line_items(raw_text, total)
-                if not line_cats:
-                    line_cats = extract_line_items_direct(raw_text, total)
-
             rows.append({
                 'id': index + 1,
                 'date': date,
@@ -123,9 +99,8 @@ def process_images(images, annual_income_input, state: dict, request: gr.Request
                 'net_amount': net,
                 'category': vendor_category,
                 'line_categories': line_cats,
-                # Use OCR confidence when available; default to 1.0 for JSON
-                'confidence': round(float(result['confidence']), 3) if result else 1.0,
-                'debug': result.get('debug', 'JSON_MODE') if result else 'JSON_MODE'
+                'confidence': 1.0,
+                'debug': f'GROQ_VISION:{GROQ_VISION_MODEL}' if not USE_PREPROCESSED_JSON else 'JSON_MODE',
             })
 
             # Persist to history (only on success)
@@ -146,12 +121,11 @@ def process_images(images, annual_income_input, state: dict, request: gr.Request
             import traceback
             err_msg = str(e)
             print(f'[handlers] Error processing image #{index + 1}: {traceback.format_exc()}')
-            # Append a stub error row so the user sees something in the table,
-            # but do NOT save it to persistent history.
+            friendly = 'Rate limited by Groq — please retry' if '429' in err_msg else f'Scan failed: {err_msg[:36]}'
             rows.append({
                 'id': index + 1,
                 'date': 'Error',
-                'vendor': f'Processing failed: {err_msg[:40]}',
+                'vendor': friendly,
                 'total_amount': 0,
                 'gst_amount': 0,
                 'net_amount': 0,
@@ -202,10 +176,15 @@ def process_images(images, annual_income_input, state: dict, request: gr.Request
             marginal_rate = rate
     tax_saved = round(total_deductible * marginal_rate, 2)
 
-    # Pick the best chart data
-    chart_data = combined_line_cats if combined_line_cats else insights['by_category']
+    # Pick the best chart data and accurate label header
+    if combined_line_cats:
+        chart_data = combined_line_cats
+        chart_label_type = 'Item'
+    else:
+        chart_data = insights['by_category']
+        chart_label_type = 'Category'
     top_vendor_cat = by_vendor_cat.index[0] if not by_vendor_cat.empty else 'Other'
-    chart_path = make_receipt_chart(chart_data, top_vendor_cat, total_spend)
+    chart_path = make_receipt_chart(chart_data, top_vendor_cat, total_spend, label_type=chart_label_type)
 
     lines = [
         f"Processed {len(rows)} receipt(s)",
@@ -240,34 +219,37 @@ def process_images(images, annual_income_input, state: dict, request: gr.Request
 
 # ── History viewer ────────────────────────────────────────────────────────────
 
-def view_history(selection: str, request: gr.Request = None):
+def view_history(selection: str, request: gr.Request = None, country_code: str = DEFAULT_COUNTRY_CODE):
     """Called when the user selects a period or receipt in the history dropdown."""
     session_id = request.session_hash if request else 'default'
-    history_mgr = get_history_manager(session_id)
-    
+    history_mgr = get_history_manager(session_id, country_code=country_code)
+    country = get_country(country_code)
+
     if not selection or selection == 'No history yet':
-        return 'No receipts uploaded yet. Upload receipts from the Dashboard to build your history.', None, ''
+        return f"No {country['name']} receipts recorded yet. Add or scan receipts from the Dashboard to build your history.", None, ''
 
     entries = history_mgr.filter_entries(selection)
     if not entries:
         return 'No records found for this period.', None, ''
 
     agg = history_mgr.aggregate(entries)
-    chart_path = make_history_chart(agg)
-    summary = _history_summary(agg, selection)
-    return summary, chart_path, _history_table(entries)
+    chart_path = make_history_chart(
+        agg,
+        currency_symbol=country['currency_symbol'],
+        currency_code=country['currency_code'],
+    )
+    summary = _history_summary(agg, selection, country)
+    return summary, chart_path, _history_table(entries, country)
 
 
-def delete_history_entry(selection: str, request: gr.Request = None):
+def delete_history_entry(selection: str, request: gr.Request = None, country_code: str = DEFAULT_COUNTRY_CODE):
     """
     Delete the currently selected individual receipt from history.
     Year / Month / All Time selections are protected — cannot be deleted.
-    Returns: (updated_dropdown, cleared_summary, cleared_chart, cleared_table, status_msg)
     """
-    # Only allow deletion of individual receipt labels (not period filters)
     protected = {'All Time', 'No history yet', ''}
     session_id = request.session_hash if request else 'default'
-    history_mgr = get_history_manager(session_id)
+    history_mgr = get_history_manager(session_id, country_code=country_code)
     
     if (not selection
             or selection in protected
@@ -300,48 +282,53 @@ def delete_history_entry(selection: str, request: gr.Request = None):
     )
 
 
-def _history_table(entries: list) -> str:
+def _history_table(entries: list, country: dict | None = None) -> str:
     """Format entries as a plain-text table for the history textbox."""
     if not entries:
         return ''
-    lines = ['Date        Vendor                    Total      Category',
-             '-' * 65]
+    sym = country['currency_symbol'] if country else 'Rs. '
+    lines = ['Date        Vendor                    Total       Category',
+             '-' * 66]
     for e in reversed(entries):
         date = e.get('date', e.get('uploaded_at', '')[:10])
         vendor = e.get('vendor', 'Unknown')[:25]
         total = e.get('total_amount', 0)
         cat = e.get('category', 'Other')
-        lines.append(f"{date:<12}{vendor:<26}Rs.{total:>9,.0f}  {cat}")
-    lines.append('-' * 65)
+        lines.append(f"{date:<12}{vendor:<26}{sym}{total:>9,.0f}  {cat}")
+    lines.append('-' * 66)
     lines.append(f"{'Total receipts:':>38} {len(entries)}")
     return '\n'.join(lines)
 
 
-def _history_summary(agg: dict, selection: str) -> str:
+def _history_summary(agg: dict, selection: str, country: dict | None = None) -> str:
     if not agg:
         return 'No data available.'
+    country = country or get_country(DEFAULT_COUNTRY_CODE)
+    sym = country['currency_symbol']
+    tax_lbl = country['sales_tax_label']
 
     lines = [
-        f"Period : {selection}",
+        f"Region             : {country['name']} ({country['authority']})",
+        f"Period             : {selection}",
         f"Receipts Processed : {agg['receipt_count']}",
-        f"Total Spending     : Rs. {agg['total_spending']:,.2f}",
-        f"Total GST Paid     : Rs. {agg['total_gst']:,.2f}",
-        f"Avg per Receipt    : Rs. {agg['avg_per_receipt']:,.2f}",
+        f"Total Spending     : {sym}{agg['total_spending']:,.2f}",
+        f"Total {tax_lbl:<12} : {sym}{agg['total_gst']:,.2f}",
+        f"Avg per Receipt    : {sym}{agg['avg_per_receipt']:,.2f}",
         '',
         '---- Category Breakdown ----',
     ]
     for cat, amt in agg['by_category'].items():
         pct = round(amt / agg['total_spending'] * 100, 1) if agg['total_spending'] else 0
-        lines.append(f"  {cat:<25} Rs. {amt:>10,.2f}  ({pct}%)")
+        lines.append(f"  {cat:<25} {sym}{amt:>10,.2f}  ({pct}%)")
 
     if agg.get('by_line_category'):
         lines += ['', '---- Product-Level Breakdown ----']
         for cat, amt in list(agg['by_line_category'].items())[:8]:
-            lines.append(f"  {cat:<25} Rs. {amt:>10,.2f}")
+            lines.append(f"  {cat:<25} {sym}{amt:>10,.2f}")
 
     lines += ['', '---- Top Vendors ----']
     for vendor, amt in agg['top_vendors'].items():
-        lines.append(f"  {vendor:<25} Rs. {amt:>10,.2f}")
+        lines.append(f"  {vendor:<25} {sym}{amt:>10,.2f}")
 
     lines += [
         '',
@@ -351,15 +338,14 @@ def _history_summary(agg: dict, selection: str) -> str:
     if agg.get('top_line_category'):
         lines.append(f"Most bought product type : {agg['top_line_category']}")
 
-    # Friendly advice
     top_cat = agg['top_category']
     advice_map = {
         'Food & Dining': 'Consider cooking at home more to cut dining costs.',
         'Groceries': 'Buy staples in bulk to reduce grocery spend.',
         'Transport': 'Carpooling or public transport can significantly cut fuel costs.',
-        'Medical': 'Medical expenses may be tax-deductible — consult your advisor.',
+        'Medical': f"Medical expenses may qualify for tax relief under {country['authority']} rules.",
         'Utilities': 'Energy-saving appliances can lower utility bills over time.',
-        'Education': 'Education fees are fully deductible under FBR rules.',
+        'Education': f"Keep official receipts — education costs may qualify for {country['authority']} credits or deductions.",
         'Entertainment': 'Set a monthly entertainment budget to stay on track.',
     }
     if top_cat in advice_map:
@@ -387,7 +373,7 @@ def get_initial_dropdown_choices() -> list:
 
 # ── Chat ──────────────────────────────────────────────────────────────────────
 
-def chat_fn(user_message, history, state: dict, request: gr.Request = None):
+def chat_fn(user_message, history, state: dict, request: gr.Request = None, country_code: str = DEFAULT_COUNTRY_CODE):
     groq_api_key = GROQ_API_KEY
     if not groq_api_key or groq_api_key.strip() == '':
         history = history or []
@@ -395,8 +381,13 @@ def chat_fn(user_message, history, state: dict, request: gr.Request = None):
         history.append({'role': 'assistant', 'content': 'Please configure the Groq API key in the backend.'})
         return history, ''
 
+    country = get_country(country_code)
+    sym = country['currency_symbol']
+    curr = country['currency_code']
+    tax_lbl = country['sales_tax_label']
+
     session_id = request.session_hash if request else 'default'
-    history_mgr = get_history_manager(session_id)
+    history_mgr = get_history_manager(session_id, country_code=country_code)
     all_entries = history_mgr.all_entries()
     agg = history_mgr.aggregate(all_entries)
 
@@ -404,35 +395,45 @@ def chat_fn(user_message, history, state: dict, request: gr.Request = None):
     if agg:
         context = f"""
 === USER EXPENSE DATA (ALL TIME HISTORY) ===
-Total Spending: Rs. {agg.get('total_spending', 0):,.2f}
-Total GST Paid: Rs. {agg.get('total_gst', 0):,.2f}
+Total Spending: {sym}{agg.get('total_spending', 0):,.2f} ({curr})
+Total {tax_lbl} Paid: {sym}{agg.get('total_gst', 0):,.2f}
 Receipts Processed: {agg.get('receipt_count', 0)}
 Category Breakdown: {json.dumps(agg.get('by_category', {}), indent=2)}
 Top Vendors: {json.dumps(agg.get('top_vendors', {}), indent=2)}
 """
     if state and state.get('tax_result'):
         context += f"""
-Annual Income: Rs. {state['tax_result'].get('annual_income', 0):,.0f}
-Annual Tax Due: Rs. {state['tax_result'].get('annual_tax', 0):,.2f}
+Annual Income: {sym}{state['tax_result'].get('annual_income', 0):,.0f}
+Annual Tax Due: {sym}{state['tax_result'].get('annual_tax', 0):,.2f}
 Effective Tax Rate: {state['tax_result'].get('effective_rate', 0)}%
 """
     if state and state.get('deductibles'):
         context += f"Deductible Expenses: {json.dumps(state['deductibles'], indent=2)}"
 
-    from .config import FBR_SLABS, TAX_YEAR
-    slabs_text = "\n".join([f"Rs. {lower:,.0f} to {f'Rs. {upper:,.0f}' if upper != float('inf') else 'above'}: {rate*100}%" for upper, lower, rate in FBR_SLABS])
+    slabs_lines = []
+    if country.get('standard_deduction', 0) > 0:
+        slabs_lines.append(f"Standard Personal Allowance / Deduction: {sym}{country['standard_deduction']:,.0f}")
+    for upper, lower, rate in country['slabs']:
+        hi = f"{sym}{upper:,.0f}" if upper != float('inf') else 'above'
+        slabs_lines.append(f"{sym}{lower:,.0f} to {hi}: {rate * 100:.2f}%")
+    slabs_text = '\n'.join(slabs_lines)
+    notes_text = '\n'.join(f"- {n}" for n in country.get('notes', []))
 
-    system_prompt = f"""You are TaxMate AI, a financial advisor and tax expert for Pakistan.
-You know FBR Income Tax rules (Finance Act {TAX_YEAR}), Pakistan GST rules, and personal finance.
-Here are the current income tax slabs for the {TAX_YEAR} tax year:
+    system_prompt = f"""You are TaxMate AI, a financial advisor and personal tax specialist for {country['name']}.
+You follow {country['authority_full']} ({country['authority']}) personal income tax rules for Tax Year {country['tax_year']}, {country['name']} {tax_lbl} rules (standard rate: {country['standard_vat']}), and personal finance best practices.
+
+Here are the configured {country['authority']} income tax slabs ({curr}) for {country['tax_year']}:
 {slabs_text}
 
-Always respond in the same language as the user (English or Urdu).
-Be specific and use exact PKR amounts from the data.
-Keep responses concise (max 150 words) unless detail is requested.
-Never make up numbers — only use what is in the context.
+Key local rules:
+{notes_text}
 
-{context if context else f'No expense data loaded yet. Answer general Pakistan tax questions using the {TAX_YEAR} slabs provided above.'}"""
+Always respond in the same language as the user (e.g., {country['languages']}).
+Be specific and use exact {curr} ({sym}) amounts from the data.
+Keep responses concise (max 160 words) unless detail is requested.
+Never make up numbers — only use what is in the context or the slabs provided above.
+
+{context if context else f'No expense data loaded yet. Answer general {country["name"]} ({country["authority"]}) tax questions using the slabs provided above.'}"""
 
     try:
         client = Groq(api_key=groq_api_key.strip())
@@ -457,27 +458,50 @@ Never make up numbers — only use what is in the context.
     return history, ''
 
 
-# ── FBR Quick Calculator ──────────────────────────────────────────────────────
+# ── Global Quick Tax Calculator ───────────────────────────────────────────────
 
-def quick_tax(income):
-    result = compute_tax(income)
+def quick_tax(
+    income,
+    country_code: str = DEFAULT_COUNTRY_CODE,
+    filing_status: str = 'single',
+    worker_type: str = 'salaried',
+    local_tax_pct: float = 0.0,
+):
+    country = get_country(country_code)
+    result = compute_tax(
+        income,
+        country_code,
+        filing_status=filing_status,
+        worker_type=worker_type,
+        local_tax_pct=local_tax_pct,
+    )
+    sym = country['currency_symbol']
     lines = [
-        f"Annual Income  : Rs. {result['annual_income']:>15,.2f}",
-        f"Annual Tax     : Rs. {result['annual_tax']:>15,.2f}",
-        f"Monthly Tax    : Rs. {result['monthly_tax']:>15,.2f}",
+        f"Country        : {country['name']} ({country['authority']} · {country['tax_year']})",
+        f"Profile        : {result['filing_status'].title()} · {result['worker_type'].replace('_', ' ').title()}",
+        f"Annual Income  : {sym}{result['annual_income']:>14,.2f}",
+    ]
+    if result['standard_deduction'] > 0:
+        lines.append(f"Std. Allowance : {sym}{result['standard_deduction']:>14,.2f}")
+        lines.append(f"Taxable Income : {sym}{result['taxable_income']:>14,.2f}")
+    lines += [
+        f"Annual Tax     : {sym}{result['annual_tax']:>14,.2f}",
+        f"Monthly Tax    : {sym}{result['monthly_tax']:>14,.2f}",
         f"Effective Rate : {result['effective_rate']}%",
         '',
-        '-- Slab Breakdown --',
+        '-- Bracket Breakdown --',
     ]
     for slab in result['slab_breakdown']:
-        lines.append(f"  {slab['slab']:<22} @ {slab['rate']:<6} -> Rs. {slab['tax']:>12,.2f}")
+        lines.append(f"  {slab['slab']:<34} @ {slab['rate']:<6} -> {sym}{slab['tax']:>11,.2f}")
     lines += [
         '',
-        '-- Notes --',
-        '* Standard deduction for salaried: Rs.600,000 exempt',
-        '* Medical allowance: up to 10% of basic salary',
-        '* Education fee paid: fully deductible',
-        '* Zakat paid: fully deductible',
-        '* File by Sep 30 to avoid FBR penalty',
+        f"-- {country['authority']} Notes ({country['sales_tax_label']}: {country['standard_vat']} · Verified: {country.get('last_verified', '2026-11-29')}) --",
+        f"* {country.get('accuracy_note', 'Estimate only — not formal tax advice.')}",
     ]
+    if result['worker_type'] == 'self_employed':
+        lines.append(f"* Self-employed / freelancer: includes estimated {country.get('se_label', 'self-employment contribution')}.")
+    for note in country.get('notes', []):
+        lines.append(f'* {note}')
+    lines.append(f"* Filing deadline: {country['filing_deadline']}")
+    lines.append('* Disclaimer: Estimates are for planning only and do not constitute legal or certified tax advice.')
     return '\n'.join(lines)

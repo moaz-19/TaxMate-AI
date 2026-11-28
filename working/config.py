@@ -3,7 +3,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-GROQ_MODEL = os.environ.get('GROQ_MODEL', 'llama-3.3-70b-versatile').strip()
+GROQ_MODEL = os.environ.get('GROQ_MODEL', 'qwen/qwen3.8-27b').strip()
+GROQ_VISION_MODEL = os.environ.get('GROQ_VISION_MODEL', 'qwen/qwen3.8-27b').strip()
 GROQ_API_KEY = os.environ.get('GROQ_API_KEY', '').strip()
 TAX_YEAR = int(os.environ.get('TAXMATE_TAX_YEAR', '2026'))
 DEFAULT_ANNUAL_INCOME = int(os.environ.get('TAXMATE_DEFAULT_INCOME', '1800000'))

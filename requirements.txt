@@ -1,12 +1,9 @@
 # TaxMate AI – requirements.txt
 # Hugging Face Spaces compatible (all free & open-source)
 
-# ── OCR ──────────────────────────────────────────────────
-paddlepaddle>=2.6.0
-paddleocr>=2.7.0
-
-# ── AI Chat ──────────────────────────────────────────────
+# ── Cloud AI & Vision OCR ────────────────────────────────
 groq>=0.9.0
+python-dotenv>=1.0.0
 
 # ── UI / Web Server ──────────────────────────────────────
 gradio>=4.26.0
