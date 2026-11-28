@@ -23,8 +23,8 @@ USER user
 ENV HOME=/home/user \
     PATH="/home/user/.local/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    FLASK_PORT=7860
+    PORT=10000
 
-EXPOSE 7860
+EXPOSE 10000
 
-CMD ["gunicorn", "--workers", "2", "--threads", "4", "--timeout", "120", "--bind", "0.0.0.0:7860", "wsgi:app"]
+CMD ["sh", "-c", "gunicorn --workers ${WEB_CONCURRENCY:-1} --threads 4 --timeout 120 --bind 0.0.0.0:${PORT:-10000} wsgi:app"]

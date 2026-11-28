@@ -84,7 +84,8 @@ MAX_UPLOAD_FILES = max(1, int(os.environ.get('TAXMATE_MAX_BATCH_FILES', '3')))
 DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 IS_HF_SPACE = bool(os.environ.get('SPACE_ID'))
-IS_HTTPS = IS_HF_SPACE or os.environ.get('FLASK_HTTPS', 'false').lower() == 'true'
+IS_RENDER = os.environ.get('RENDER', '').lower() == 'true'
+IS_HTTPS = IS_HF_SPACE or IS_RENDER or os.environ.get('FLASK_HTTPS', 'false').lower() == 'true'
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
