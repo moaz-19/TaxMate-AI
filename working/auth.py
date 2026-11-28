@@ -100,6 +100,32 @@ def get_user_by_id(user_id: str | None) -> dict | None:
     return {'id': row['id'], 'email': row['email'], 'name': row['name']}
 
 
+def upsert_oauth_user(email: str, name: str = '', provider: str = 'oauth') -> tuple[dict | None, str | None]:
+    """Find an existing user by verified OAuth email, or create one automatically."""
+    _ensure_auth_schema()
+    email_clean = str(email or '').strip().lower()
+    if not _EMAIL_RE.match(email_clean):
+        return None, f'{provider.title()} did not provide a valid email address.'
+
+    with _connect() as conn:
+        row = conn.execute(
+            'SELECT id, email, name FROM users WHERE email = ?',
+            (email_clean,),
+        ).fetchone()
+        if row:
+            return {'id': row['id'], 'email': row['email'], 'name': row['name']}, None
+
+        display_name = str(name or email_clean.split('@')[0]).strip()[:80] or 'User'
+        user_id = uuid.uuid4().hex[:16]
+        # Random unusable password hash for OAuth-created accounts
+        pw_hash = generate_password_hash(uuid.uuid4().hex + uuid.uuid4().hex)
+        conn.execute(
+            'INSERT INTO users (id, email, name, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
+            (user_id, email_clean, display_name, pw_hash, datetime.now().isoformat()),
+        )
+    return {'id': user_id, 'email': email_clean, 'name': display_name}, None
+
+
 def change_password(user_id: str, current_password: str, new_password: str) -> tuple[bool, str | None]:
     _ensure_auth_schema()
     if not new_password or len(new_password) < 8:

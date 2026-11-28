@@ -149,6 +149,23 @@ class FlaskAppTests(unittest.TestCase):
         })
         self.assertEqual(login_again.status_code, 401)
 
+    def test_oauth_routes_and_csrf_state_protection(self):
+        from working.auth import upsert_oauth_user
+        u1, err1 = upsert_oauth_user('oauth_user@example.com', 'OAuth Tester', provider='google')
+        self.assertIsNone(err1)
+        u2, err2 = upsert_oauth_user('oauth_user@example.com', 'OAuth Tester', provider='github')
+        self.assertIsNone(err2)
+        self.assertEqual(u1['id'], u2['id'])
+
+        # Reject invalid/missing CSRF state on callbacks
+        r_g = self.client.get('/auth/google/callback?state=bad&code=123')
+        self.assertEqual(r_g.status_code, 302)
+        self.assertIn('auth_error=', r_g.headers.get('Location', ''))
+
+        r_gh = self.client.get('/auth/github/callback?state=bad&code=123')
+        self.assertEqual(r_gh.status_code, 302)
+        self.assertIn('auth_error=', r_gh.headers.get('Location', ''))
+
 
 if __name__ == '__main__':
     unittest.main()

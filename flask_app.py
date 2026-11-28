@@ -19,6 +19,8 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
+import urllib.request
 import uuid
 import warnings
 from collections import OrderedDict, deque
@@ -26,15 +28,23 @@ from datetime import datetime
 from types import SimpleNamespace
 
 import pandas as pd
-from flask import Flask, Response, abort, jsonify, render_template, request, send_file, session, stream_with_context
+from flask import Flask, Response, abort, jsonify, redirect, render_template, request, send_file, session, stream_with_context, url_for
 from PIL import Image
 from werkzeug.exceptions import RequestEntityTooLarge
+from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.utils import secure_filename
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 warnings.filterwarnings('ignore')
 
-from working.auth import authenticate_user, change_password, delete_user_account, get_user_by_id, register_user
+from working.auth import (
+    authenticate_user,
+    change_password,
+    delete_user_account,
+    get_user_by_id,
+    register_user,
+    upsert_oauth_user,
+)
 from working.charting import make_receipt_chart
 from working.config import (
     DEFAULT_ANNUAL_INCOME,
@@ -73,15 +83,36 @@ ALLOWED_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.pdf'}
 MAX_UPLOAD_FILES = max(1, int(os.environ.get('TAXMATE_MAX_BATCH_FILES', '3')))
 DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
+IS_HF_SPACE = bool(os.environ.get('SPACE_ID'))
+IS_HTTPS = IS_HF_SPACE or os.environ.get('FLASK_HTTPS', 'false').lower() == 'true'
+
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.config.update(
     SECRET_KEY=os.environ.get('FLASK_SECRET_KEY', secrets.token_hex(32)),
     MAX_CONTENT_LENGTH=12 * 1024 * 1024,  # 12 MB max per request
     SESSION_COOKIE_HTTPONLY=True,
-    SESSION_COOKIE_SAMESITE='Lax',
-    SESSION_COOKIE_SECURE=os.environ.get('FLASK_HTTPS', 'false').lower() == 'true',
+    SESSION_COOKIE_SAMESITE='None' if IS_HF_SPACE else 'Lax',
+    SESSION_COOKIE_SECURE=IS_HTTPS,
     TEMPLATES_AUTO_RELOAD=True,
 )
+
+
+def _oauth_providers() -> dict[str, bool]:
+    return {
+        'google': bool(os.environ.get('GOOGLE_CLIENT_ID', '').strip() and os.environ.get('GOOGLE_CLIENT_SECRET', '').strip()),
+        'github': bool(os.environ.get('GITHUB_CLIENT_ID', '').strip() and os.environ.get('GITHUB_CLIENT_SECRET', '').strip()),
+    }
+
+
+def _http_json(url: str, data: dict | None = None, headers: dict | None = None) -> dict | list:
+    hdrs = {'Accept': 'application/json', 'User-Agent': 'TaxMateAI/1.0'}
+    if headers:
+        hdrs.update(headers)
+    encoded = urllib.parse.urlencode(data).encode('utf-8') if data is not None else None
+    req = urllib.request.Request(url, data=encoded, headers=hdrs)
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode('utf-8'))
 
 
 def _check_ocr_available() -> bool:
@@ -369,16 +400,19 @@ def _build_dashboard_payload(
 @app.after_request
 def add_security_headers(resp: Response) -> Response:
     resp.headers['X-Content-Type-Options'] = 'nosniff'
-    resp.headers['X-Frame-Options'] = 'DENY'
+    if not IS_HF_SPACE:
+        resp.headers['X-Frame-Options'] = 'DENY'
     resp.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     resp.headers['Permissions-Policy'] = 'camera=(), microphone=(), geolocation=()'
+    frame_ancestors = "frame-ancestors 'self' https://huggingface.co https://*.hf.space;" if IS_HF_SPACE else "frame-ancestors 'none';"
     resp.headers['Content-Security-Policy'] = (
         "default-src 'self'; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
         "script-src 'self' 'unsafe-inline'; "
         "img-src 'self' blob: data:; "
-        "connect-src 'self';"
+        "connect-src 'self'; "
+        + frame_ancestors
     )
     return resp
 
@@ -454,6 +488,7 @@ def index():
         show_country_modal=show_country_modal,
         countries_list=list_countries_summary(),
         current_user=user,
+        oauth_providers=_oauth_providers(),
         categories=VALID_CATEGORIES,
         ocr_available=OCR_AVAILABLE,
         ai_configured=bool(GROQ_API_KEY),
@@ -545,6 +580,126 @@ def api_auth_delete_account():
     country = _get_active_country()
     dash = _build_dashboard_payload(owner, data, country, country['default_income'])
     return jsonify({'status': 'Account and all associated data permanently deleted.', 'user': None, 'dashboard': dash})
+
+
+# ── Google & GitHub OAuth 2.0 Sign-In ─────────────────────────────────────────
+
+@app.route('/auth/google')
+def auth_google_start():
+    client_id = os.environ.get('GOOGLE_CLIENT_ID', '').strip()
+    client_secret = os.environ.get('GOOGLE_CLIENT_SECRET', '').strip()
+    if not client_id or not client_secret:
+        return redirect('/?auth_error=Google+Sign-In+is+not+configured+in+.env')
+    state = secrets.token_urlsafe(24)
+    session['oauth_state'] = state
+    redirect_uri = url_for('auth_google_callback', _external=True)
+    params = urllib.parse.urlencode({
+        'client_id': client_id,
+        'redirect_uri': redirect_uri,
+        'response_type': 'code',
+        'scope': 'openid email profile',
+        'state': state,
+        'prompt': 'select_account',
+    })
+    return redirect(f'https://accounts.google.com/o/oauth2/v2/auth?{params}')
+
+
+@app.route('/auth/google/callback')
+def auth_google_callback():
+    expected_state = session.pop('oauth_state', None)
+    if not expected_state or request.args.get('state') != expected_state:
+        return redirect('/?auth_error=Invalid+OAuth+state.+Please+try+again.')
+    code = request.args.get('code')
+    if not code:
+        return redirect('/?auth_error=Google+sign-in+was+cancelled.')
+
+    client_id = os.environ.get('GOOGLE_CLIENT_ID', '').strip()
+    client_secret = os.environ.get('GOOGLE_CLIENT_SECRET', '').strip()
+    redirect_uri = url_for('auth_google_callback', _external=True)
+
+    try:
+        token_data = _http_json('https://oauth2.googleapis.com/token', data={
+            'code': code,
+            'client_id': client_id,
+            'client_secret': client_secret,
+            'redirect_uri': redirect_uri,
+            'grant_type': 'authorization_code',
+        })
+        access_token = token_data.get('access_token', '')
+        profile = _http_json(
+            'https://openidconnect.googleapis.com/v1/userinfo',
+            headers={'Authorization': f'Bearer {access_token}'},
+        )
+        anon_sid = _get_anon_sid()
+        user, err = upsert_oauth_user(profile.get('email', ''), profile.get('name', ''), provider='google')
+        if err or not user:
+            return redirect('/?auth_error=' + urllib.parse.quote(err or 'Google sign-in failed.'))
+        session['user_id'] = user['id']
+        migrate_session_entries(anon_sid, f"user_{user['id']}")
+        return redirect('/?auth_ok=google')
+    except Exception:
+        return redirect('/?auth_error=Google+sign-in+failed.+Check+your+client+ID/secret+and+redirect+URI.')
+
+
+@app.route('/auth/github')
+def auth_github_start():
+    client_id = os.environ.get('GITHUB_CLIENT_ID', '').strip()
+    client_secret = os.environ.get('GITHUB_CLIENT_SECRET', '').strip()
+    if not client_id or not client_secret:
+        return redirect('/?auth_error=GitHub+Sign-In+is+not+configured+in+.env')
+    state = secrets.token_urlsafe(24)
+    session['oauth_state'] = state
+    redirect_uri = url_for('auth_github_callback', _external=True)
+    params = urllib.parse.urlencode({
+        'client_id': client_id,
+        'redirect_uri': redirect_uri,
+        'scope': 'read:user user:email',
+        'state': state,
+    })
+    return redirect(f'https://github.com/login/oauth/authorize?{params}')
+
+
+@app.route('/auth/github/callback')
+def auth_github_callback():
+    expected_state = session.pop('oauth_state', None)
+    if not expected_state or request.args.get('state') != expected_state:
+        return redirect('/?auth_error=Invalid+OAuth+state.+Please+try+again.')
+    code = request.args.get('code')
+    if not code:
+        return redirect('/?auth_error=GitHub+sign-in+was+cancelled.')
+
+    client_id = os.environ.get('GITHUB_CLIENT_ID', '').strip()
+    client_secret = os.environ.get('GITHUB_CLIENT_SECRET', '').strip()
+    redirect_uri = url_for('auth_github_callback', _external=True)
+
+    try:
+        token_data = _http_json('https://github.com/login/oauth/access_token', data={
+            'code': code,
+            'client_id': client_id,
+            'client_secret': client_secret,
+            'redirect_uri': redirect_uri,
+        })
+        access_token = token_data.get('access_token', '')
+        auth_hdr = {'Authorization': f'Bearer {access_token}'}
+        profile = _http_json('https://api.github.com/user', headers=auth_hdr)
+        email = profile.get('email') or ''
+        if not email:
+            emails = _http_json('https://api.github.com/user/emails', headers=auth_hdr)
+            if isinstance(emails, list):
+                primary = next((e for e in emails if e.get('primary') and e.get('verified')), None)
+                any_verified = next((e for e in emails if e.get('verified')), None)
+                picked = primary or any_verified
+                email = picked.get('email', '') if picked else ''
+
+        anon_sid = _get_anon_sid()
+        user, err = upsert_oauth_user(email, profile.get('name') or profile.get('login') or '', provider='github')
+        if err or not user:
+            return redirect('/?auth_error=' + urllib.parse.quote(err or 'GitHub sign-in failed.'))
+        session['user_id'] = user['id']
+        migrate_session_entries(anon_sid, f"user_{user['id']}")
+        return redirect('/?auth_ok=github')
+    except Exception:
+        return redirect('/?auth_error=GitHub+sign-in+failed.+Check+your+client+ID/secret+and+callback+URL.')
 
 
 # ── Country & Dashboard State Routes ──────────────────────────────────────────

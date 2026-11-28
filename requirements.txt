@@ -8,6 +8,10 @@ python-dotenv>=1.0.0
 # ── UI / Web Server ──────────────────────────────────────
 gradio>=4.26.0
 flask>=3.0.0
+gunicorn>=21.2.0
+
+# ── PDF Rendering ────────────────────────────────────────
+pypdfium2>=4.30.0
 
 # ── Data Processing ──────────────────────────────────────
 pandas>=2.0.0
