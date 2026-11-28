@@ -1,25 +1,30 @@
 """
-TaxMate AI – AI Tax Copilot for Pakistan
-Hugging Face Spaces Entrypoint
+TaxMate AI – Hugging Face Spaces Entrypoint
+Serves the full 50-country Flask application on port 7860 (using Gunicorn on Linux
+when available, falling back to threaded Flask WSGI server).
 """
 
-import warnings
 import os
+import shutil
 import sys
 
-# Ensure the current directory is in the Python path
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-os.environ["GRADIO_THEME"] = "light"
-
-from ui.layout import create_demo
-
-warnings.filterwarnings('ignore')
-demo = create_demo()
+from flask_app import app
 
 if __name__ == '__main__':
-    demo.launch(
-        server_name='0.0.0.0',
-        server_port=7860,
-        ssr_mode=False,
-    )
+    port = str(os.environ.get('PORT', os.environ.get('FLASK_PORT', '7860')))
+    gunicorn_bin = shutil.which('gunicorn')
+    if gunicorn_bin and os.name != 'nt':
+        os.execvp(
+            gunicorn_bin,
+            [
+                'gunicorn',
+                '--workers', '2',
+                '--threads', '4',
+                '--timeout', '120',
+                '--bind', f'0.0.0.0:{port}',
+                'wsgi:app',
+            ],
+        )
+    app.run(host='0.0.0.0', port=int(port), debug=False, threaded=True)

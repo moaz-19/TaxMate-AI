@@ -3,8 +3,10 @@ title: TaxMate AI
 emoji: 🧾
 colorFrom: red
 colorTo: yellow
-sdk: docker
-app_port: 7860
+sdk: gradio
+sdk_version: 6.14.0
+python_version: '3.11'
+app_file: app.py
 short_description: Global 50-Country AI Tax & Receipt Copilot
 pinned: false
 license: mit
