@@ -1,0 +1,78 @@
+{
+  "receipt": {
+    "store_info": {
+      "name": "DOWNTOWN MARKET",
+      "address": "123 MAIN STREET PORTLAND, OR 97201",
+      "phone": "(555) 234-5678",
+      "email": "SHOP@DOWNTOWNMARKET.COM"
+    },
+    "transaction_info": {
+      "date": "15/03/2024",
+      "time": "02:00",
+      "transaction_number": "#RT-8842",
+      "cashier": "EMMA W.",
+      "store": "DOWNTOWN",
+      "register": "03",
+      "barcode_id": "RT8842202403151523"
+    },
+    "items": [
+      {
+        "sku": "1284",
+        "description": "ORGANIC COFFEE BEANS",
+        "quantity": 2,
+        "unit_price": null,
+        "total_price": 25.98
+      },
+      {
+        "sku": "5621",
+        "description": "ALMOND MILK",
+        "quantity": 1,
+        "unit_price": null,
+        "total_price": 4.49
+      },
+      {
+        "sku": "3347",
+        "description": "WHOLE GRAIN BREAD",
+        "quantity": 1,
+        "unit_price": null,
+        "total_price": 5.99
+      },
+      {
+        "sku": "7892",
+        "description": "FRESH AVOCADOS",
+        "quantity": 3,
+        "unit_price": null,
+        "total_price": 5.97
+      },
+      {
+        "sku": "4156",
+        "description": "GREEK YOGURT",
+        "quantity": 2,
+        "unit_price": null,
+        "total_price": 13.98
+      }
+    ],
+    "financials": {
+      "subtotal": 54.42,
+      "tax": 4.89,
+      "total": 59.31,
+      "discounts": [
+        {
+          "description": "MEMBER DISCOUNT APPLIED",
+          "amount": -3.50
+        }
+      ]
+    },
+    "payment": {
+      "method": "VISA",
+      "card_number": "****2847",
+      "amount_paid": 59.31,
+      "change": 0
+    },
+    "loyalty": {
+      "points_earned": 45,
+      "balance_points": 1247,
+      "rewards_available_usd": 12.47
+    }
+  }
+}

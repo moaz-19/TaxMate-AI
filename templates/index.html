@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaxMate — Personal Tax &amp; Receipt Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #faf7f2;
+      --paper-2: #f2ece2;
+      --card: #ffffff;
+      --line: #e7e0d6;
+      --line-strong: #d4c8b8;
+      --ink: #1c1917;
+      --ink-2: #57534e;
+      --ink-3: #78716c;
+
+      --terra: #d9532f;
+      --terra-hover: #be4322;
+      --terra-soft: #fdf0ec;
+      --forest: #1b6b4a;
+      --forest-soft: #ecf6f1;
+      --ochre: #b7791f;
+      --ochre-soft: #fcf5e6;
+      --plum: #6d28d9;
+      --plum-soft: #f4f0ff;
+      --crimson: #be123c;
+      --crimson-soft: #fff1f2;
+
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 1px 2px rgba(28, 25, 23, 0.04), 0 8px 24px rgba(28, 25, 23, 0.045);
+      --ease: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(250, 247, 242, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+    }
+    .brand-mark {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .brand-mark span { color: var(--terra); }
+    .brand-note {
+      font-size: 0.78rem;
+      color: var(--ink-3);
+      font-weight: 500;
+    }
+
+    .nav {
+      display: flex;
+      gap: 0.25rem;
+      flex-wrap: wrap;
+    }
+    .nav-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 0.5rem 0.9rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--ease), color var(--ease), border-color var(--ease);
+    }
+    .nav-btn:hover { background: var(--paper-2); color: var(--ink); }
+    .nav-btn.active {
+      background: var(--ink);
+      color: #fff;
+    }
+
+    /* Layout */
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+    .panel { display: none; animation: appear 240ms ease; }
+    .panel.active { display: block; }
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+      padding-bottom: 1.15rem;
+      border-bottom: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+    .page-head h1 {
+      margin: 0;
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: clamp(1.75rem, 3vw, 2.25rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .page-head p {
+      margin: 0.35rem 0 0;
+      color: var(--ink-2);
+      font-size: 0.94rem;
+    }
+    .meta-tag {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 0.4rem 0.8rem;
+      border-radius: 999px;
+    }
+
+    /* Summary Strip */
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 960px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 540px) { .metrics { grid-template-columns: 1fr; } }
+
+    .metric {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow);
+      transition: transform var(--ease), border-color var(--ease);
+    }
+    .metric:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+    }
+    .metric-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+    .metric-val {
+      margin-top: 0.35rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.38rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+    .metric-val.positive { color: var(--forest); }
+    .metric-val.accent { color: var(--terra); }
+    .metric-foot {
+      margin-top: 0.25rem;
+      font-size: 0.78rem;
+      color: var(--ink-3);
+    }
+
+    /* Grids & Cards */
+    .split-left {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .split-even {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    @media (max-width: 980px) {
+      .split-left, .split-even { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.35rem;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    /* Segmented toggle inside Dashboard card */
+    .seg {
+      display: inline-flex;
+      background: var(--paper-2);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--ease);
+    }
+    .seg-btn.active {
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Form Controls */
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+    }
+    @media (max-width: 520px) { .field-row { grid-template-columns: 1fr; } }
+
+    .label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin: 0.8rem 0 0.32rem;
+    }
+    .label:first-child { margin-top: 0; }
+    .input, .select {
+      width: 100%;
+      background: var(--paper);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      padding: 0.65rem 0.85rem;
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--ink);
+      outline: none;
+      transition: border-color var(--ease), background var(--ease), box-shadow var(--ease);
+    }
+    .input:focus, .select:focus {
+      background: #fff;
+      border-color: var(--terra);
+      box-shadow: 0 0 0 3px rgba(217, 83, 47, 0.12);
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Dropzone */
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed var(--line-strong);
+      border-radius: var(--radius);
+      padding: 1.5rem 1rem;
+      text-align: center;
+      background: var(--paper);
+      cursor: pointer;
+      transition: border-color var(--ease), background var(--ease);
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--terra);
+      background: var(--terra-soft);
+    }
+    .dropzone input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .dropzone strong { display: block; font-size: 0.92rem; }
+    .dropzone span { font-size: 0.8rem; color: var(--ink-3); }
+
+    .notice {
+      padding: 0.75rem 0.9rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.83rem;
+      line-height: 1.5;
+      margin-bottom: 0.9rem;
+      background: var(--ochre-soft);
+      color: #854d0e;
+      border: 1px solid #f2dca6;
+    }
+
+    .previews {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-top: 0.65rem;
+    }
+    .preview-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.6rem 0.25rem 0.3rem;
+      border-radius: 999px;
+      background: var(--paper-2);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .preview-pill img {
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      object-fit: cover;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.68rem 1.15rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background var(--ease), transform var(--ease), border-color var(--ease);
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--terra); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--terra-hover); transform: translateY(-1px); }
+    .btn-secondary { background: #fff; border-color: var(--line-strong); color: var(--ink); }
+    .btn-secondary:hover { background: var(--paper-2); }
+    .btn-danger { background: var(--crimson-soft); border-color: #fecdd3; color: var(--crimson); }
+    .btn-danger:hover { background: var(--crimson); color: #fff; }
+    .btn-row { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.05rem; }
+
+    /* Chart & Text Output */
+    .chart-box {
+      min-height: 270px;
+      border-radius: var(--radius-sm);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.6rem;
+      overflow: hidden;
+    }
+    .chart-box img { max-width: 100%; height: auto; border-radius: 8px; }
+    .empty { color: var(--ink-3); font-size: 0.88rem; text-align: center; padding: 2rem 1rem; }
+
+    pre.report {
+      margin: 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre-wrap;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+    th {
+      text-align: left;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-3);
+      border-bottom: 1px solid var(--line);
+    }
+    td { padding: 0.75rem; border-bottom: 1px solid #f0e9df; }
+    tbody tr:hover { background: var(--paper); }
+    .cat-tag {
+      display: inline-block;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--paper-2);
+      color: var(--ink-2);
+    }
+
+    /* Calculator Slider & Slabs */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--paper-2);
+      outline: none;
+      margin: 0.9rem 0 0.45rem;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 22px; height: 22px;
+      border-radius: 50%;
+      background: var(--terra);
+      border: 3px solid #fff;
+      box-shadow: 0 2px 10px rgba(28, 25, 23, 0.25);
+      cursor: pointer;
+    }
+    .slabs { display: flex; flex-direction: column; gap: 0.85rem; }
+    .slab-meta { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 0.3rem; }
+    .slab-track { height: 10px; border-radius: 999px; background: var(--paper-2); overflow: hidden; }
+    .slab-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--terra);
+      transition: width 360ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Chat */
+    .chat-box { display: flex; flex-direction: column; height: 520px; }
+    .chat-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      margin-bottom: 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    .msg {
+      max-width: 78%;
+      padding: 0.8rem 1rem;
+      border-radius: 14px;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .msg.user { align-self: flex-end; background: var(--ink); color: #fff; border-bottom-right-radius: 4px; }
+    .msg.assistant { align-self: flex-start; background: #fff; border: 1px solid var(--line); color: var(--ink); border-bottom-left-radius: 4px; }
+    .prompts { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 0.8rem; }
+    .prompt-btn {
+      background: var(--paper);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-2);
+      padding: 0.4rem 0.78rem;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .prompt-btn:hover { border-color: var(--terra); color: var(--terra); background: var(--terra-soft); }
+
+    /* Toast */
+    .toasts {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .toast {
+      background: var(--ink);
+      color: #fff;
+      padding: 0.78rem 1.1rem;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+    }
+    .toast.error { background: var(--crimson); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">TaxMate<span>.</span></div>
+        <div class="brand-note">Pakistan FBR Ledger</div>
+      </div>
+
+      <nav class="nav" aria-label="Primary navigation">
+        <button class="nav-btn active" data-tab="dashboard">Dashboard</button>
+        <button class="nav-btn" data-tab="history">History</button>
+        <button class="nav-btn" data-tab="calculator">FBR Calculator</button>
+        <button class="nav-btn" data-tab="chat">Tax Advisor</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="panel active">
+      <div class="page-head">
+        <div>
+          <h1>Expense &amp; Tax Ledger</h1>
+          <p>Log receipts, track GST paid, and keep a running estimate of your FBR income tax.</p>
+        </div>
+        <div class="meta-tag">Tax Year {{ tax_year }}</div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Total Spending</div>
+          <div id="kpi-spend" class="metric-val">Rs. 0</div>
+          <div id="kpi-count" class="metric-foot">0 entries recorded</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">GST Paid</div>
+          <div id="kpi-gst" class="metric-val">Rs. 0</div>
+          <div class="metric-foot">Recorded sales tax</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Annual FBR Tax</div>
+          <div id="kpi-tax" class="metric-val accent">Rs. 0</div>
+          <div id="kpi-rate" class="metric-foot">Effective rate: 0%</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Monthly Tax</div>
+          <div id="kpi-monthly" class="metric-val">Rs. 0</div>
+          <div class="metric-foot">Estimated monthly deduction</div>
+        </div>
+      </div>
+
+      <div class="split-left">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Add Receipt</div>
+            <div class="seg">
+              <button type="button" class="seg-btn active" data-mode="manual">Manual Entry</button>
+              <button type="button" class="seg-btn" data-mode="scan">Scan Photo</button>
+            </div>
+          </div>
+
+          <label class="label" for="annual-income">Annual Salary (PKR)</label>
+          <input id="annual-income" class="input mono" type="number" value="{{ default_income }}" min="0" step="50000" />
+
+          <!-- Manual Form -->
+          <div id="mode-manual">
+            <label class="label" for="exp-vendor">Vendor / Store Name</label>
+            <input id="exp-vendor" class="input" type="text" placeholder="e.g. Imtiaz Super Market, Aga Khan Lab" maxlength="120" />
+
+            <div class="field-row">
+              <div>
+                <label class="label" for="exp-date">Receipt Date</label>
+                <input id="exp-date" class="input mono" type="date" />
+              </div>
+              <div>
+                <label class="label" for="exp-category">Category</label>
+                <select id="exp-category" class="select">
+                  {% for cat in categories %}
+                  <option value="{{ cat }}">{{ cat }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div>
+                <label class="label" for="exp-total">Total Amount (PKR)</label>
+                <input id="exp-total" class="input mono" type="number" min="1" step="0.01" placeholder="4500" />
+              </div>
+              <div>
+                <label class="label" for="exp-gst">GST Included (PKR)</label>
+                <input id="exp-gst" class="input mono" type="number" min="0" step="0.01" value="0" />
+              </div>
+            </div>
+
+            <div class="btn-row">
+              <button id="save-expense-btn" class="btn btn-primary" style="flex:1;">Save Receipt</button>
+            </div>
+          </div>
+
+          <!-- Photo Scan Form -->
+          <div id="mode-scan" style="display:none; margin-top:0.85rem;">
+            {% if not ocr_available %}
+            <div class="notice">
+              Image OCR is currently unavailable because <strong>PaddleOCR</strong> is not installed in this Python environment. Use <strong>Manual Entry</strong>, or install <code>paddlepaddle</code> and <code>paddleocr</code> to enable receipt scanning.
+            </div>
+            {% endif %}
+            <div id="dropzone" class="dropzone">
+              <input id="receipt-files" type="file" accept=".jpg,.jpeg,.png,.webp" multiple />
+              <strong>Drop receipt photos here or click to choose</strong>
+              <span>JPG, PNG, or WebP · Max 10 MB total</span>
+            </div>
+            <div id="file-previews" class="previews"></div>
+            <div class="btn-row">
+              <button id="analyze-btn" class="btn btn-primary" style="flex:1;" {% if not ocr_available %}disabled{% endif %}>Scan &amp; Analyze</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">Spending Breakdown</div>
+          </div>
+          <div id="dash-chart" class="chart-box">
+            <div class="empty">Add a receipt on the left to see your category breakdown.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="split-even">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Recent Receipts</div></div>
+          <div id="dash-table" class="table-wrap">
+            <div class="empty">No receipts recorded in this session yet.</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Tax Summary</div></div>
+          <pre id="dash-summary" class="report">Your tax summary and deductible breakdown will appear here once you log a receipt.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="tab-history" class="panel">
+      <div class="page-head">
+        <div>
+          <h1>Expense History</h1>
+          <p>Review spending by year, month, or individual receipt. Stored safely in SQLite.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:center;">
+          <select id="history-select" class="select" style="flex:1; min-width:240px;">
+            {% for c in initial_choices %}
+            <option value="{{ c }}">{{ c }}</option>
+            {% endfor %}
+          </select>
+          <button id="hist-view-btn" class="btn btn-primary">View Report</button>
+          <button id="hist-delete-btn" class="btn btn-danger">Delete Entry</button>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Period Spending</div>
+          <div id="hist-kpi-spend" class="metric-val">Rs. 0</div>
+          <div id="hist-kpi-count" class="metric-foot">0 receipts</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Period GST</div>
+          <div id="hist-kpi-gst" class="metric-val">Rs. 0</div>
+          <div class="metric-foot">Total sales tax</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Average Receipt</div>
+          <div id="hist-kpi-avg" class="metric-val">Rs. 0</div>
+          <div class="metric-foot">Mean per entry</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Top Category</div>
+          <div id="hist-kpi-top" class="metric-val" style="font-size:1.1rem;">—</div>
+          <div class="metric-foot">Largest share</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div class="card-head"><div class="card-title">Spending Trends</div></div>
+        <div id="hist-chart" class="chart-box" style="min-height:300px;">
+          <div class="empty">Select a period above to load your spending charts.</div>
+        </div>
+      </div>
+
+      <div class="split-even">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Receipt Ledger</div></div>
+          <div id="hist-entries" class="table-wrap"><div class="empty">No entries loaded.</div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Period Summary</div></div>
+          <pre id="hist-summary" class="report">Select a period to view summary details.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALCULATOR -->
+    <section id="tab-calculator" class="panel">
+      <div class="page-head">
+        <div>
+          <h1>FBR Salary Tax Calculator</h1>
+          <p>Adjust your annual salary to calculate Tax Year {{ tax_year }} slabs and monthly take-home pay.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:1.25rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <div class="metric-label">Annual Salary (PKR)</div>
+            <div id="slider-readout" class="metric-val accent" style="font-size:1.85rem;">Rs. 2,400,000</div>
+          </div>
+          <div style="min-width:220px;">
+            <input id="calc-income" class="input mono" type="number" value="2400000" step="50000" min="0" />
+          </div>
+        </div>
+        <input id="calc-slider" type="range" min="300000" max="10000000" step="50000" value="2400000" />
+        <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--ink-3);">
+          <span>Rs. 300K</span><span>Rs. 2.5M</span><span>Rs. 5M</span><span>Rs. 7.5M</span><span>Rs. 10M</span>
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Annual Tax</div>
+          <div id="calc-annual" class="metric-val accent">Rs. 0</div>
+          <div class="metric-foot">Total yearly liability</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Monthly Tax</div>
+          <div id="calc-monthly" class="metric-val">Rs. 0</div>
+          <div class="metric-foot">Monthly withholding</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Effective Rate</div>
+          <div id="calc-rate" class="metric-val">0%</div>
+          <div class="metric-foot">Blended tax rate</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Monthly Take-Home</div>
+          <div id="calc-takehome" class="metric-val positive">Rs. 0</div>
+          <div class="metric-foot">After-tax monthly pay</div>
+        </div>
+      </div>
+
+      <div class="split-even">
+        <div class="card">
+          <div class="card-head"><div class="card-title">Slab Breakdown</div></div>
+          <div id="slab-bars" class="slabs"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title">Filing Notes</div></div>
+          <pre id="calc-output" class="report"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAT -->
+    <section id="tab-chat" class="panel">
+      <div class="page-head">
+        <div>
+          <h1>Tax Advisor</h1>
+          <p>Ask questions about FBR rules, deductions, or your recorded expenses in English or Urdu.</p>
+        </div>
+        <button id="chat-clear-btn" class="btn btn-secondary">Clear Conversation</button>
+      </div>
+
+      {% if not ai_configured %}
+      <div class="notice">
+        <strong>GROQ_API_KEY</strong> is not set. Create a <code>.env</code> file with <code>GROQ_API_KEY=your_key</code> and restart the server to enable AI responses.
+      </div>
+      {% endif %}
+
+      <div class="card chat-box">
+        <div class="prompts">
+          <button type="button" class="prompt-btn">Mera kitna tax banta hai?</button>
+          <button type="button" class="prompt-btn">Which expenses are deductible under FBR rules?</button>
+          <button type="button" class="prompt-btn">Summarize my spending so far</button>
+        </div>
+
+        <div id="chat-feed" class="chat-feed">
+          <div class="msg assistant">Ask any question about Pakistan FBR income tax slabs, deductions, or your logged expenses.</div>
+        </div>
+
+        <div style="display:flex; gap:0.6rem;">
+          <input id="chat-input" class="input" type="text" placeholder="Type a question in English or Urdu..." maxlength="2000" />
+          <button id="chat-send-btn" class="btn btn-primary">Send</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toasts" class="toasts"></div>
+
+  <script>
+    const fmtPKR = (n) => 'Rs. ' + Math.round(Number(n || 0)).toLocaleString('en-US');
+
+    // Default receipt date to today
+    document.getElementById('exp-date').value = new Date().toISOString().slice(0, 10);
+
+    function toast(msg, isError = false) {
+      const el = document.createElement('div');
+      el.className = 'toast' + (isError ? ' error' : '');
+      el.textContent = msg;
+      document.getElementById('toasts').appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    // Navigation
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'history') loadHistoryReport();
+      });
+    });
+
+    // Manual vs Scan toggle
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const isManual = btn.dataset.mode === 'manual';
+        document.getElementById('mode-manual').style.display = isManual ? 'block' : 'none';
+        document.getElementById('mode-scan').style.display = isManual ? 'none' : 'block';
+      });
+    });
+
+    // Safe DOM helpers (no innerHTML injection with user data)
+    function setChart(containerId, chartUrl, emptyText) {
+      const box = document.getElementById(containerId);
+      box.replaceChildren();
+      if (chartUrl) {
+        const img = document.createElement('img');
+        img.src = chartUrl;
+        img.alt = 'Expense breakdown chart';
+        box.appendChild(img);
+      } else {
+        const div = document.createElement('div');
+        div.className = 'empty';
+        div.textContent = emptyText;
+        box.appendChild(div);
+      }
+    }
+
+    function renderTable(containerId, rows) {
+      const box = document.getElementById(containerId);
+      box.replaceChildren();
+      if (!rows || !rows.length) {
+        const div = document.createElement('div');
+        div.className = 'empty';
+        div.textContent = 'No receipts recorded yet.';
+        box.appendChild(div);
+        return;
+      }
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      const trH = document.createElement('tr');
+      ['Date', 'Vendor', 'Category', 'Total', 'GST'].forEach(h => {
+        const th = document.createElement('th');
+        th.textContent = h;
+        trH.appendChild(th);
+      });
+      thead.appendChild(trH);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+
+        const tdDate = document.createElement('td');
+        tdDate.className = 'mono';
+        tdDate.textContent = r.date || '—';
+
+        const tdVendor = document.createElement('td');
+        tdVendor.style.fontWeight = '600';
+        tdVendor.textContent = r.vendor || 'Unknown';
+
+        const tdCat = document.createElement('td');
+        const tag = document.createElement('span');
+        tag.className = 'cat-tag';
+        tag.textContent = r.category || 'Other';
+        tdCat.appendChild(tag);
+
+        const tdTotal = document.createElement('td');
+        tdTotal.className = 'mono';
+        tdTotal.textContent = fmtPKR(r.total_amount);
+
+        const tdGst = document.createElement('td');
+        tdGst.className = 'mono';
+        tdGst.textContent = fmtPKR(r.gst_amount);
+
+        tr.append(tdDate, tdVendor, tdCat, tdTotal, tdGst);
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+      box.appendChild(table);
+    }
+
+    function updateHistoryDropdown(choices) {
+      const sel = document.getElementById('history-select');
+      sel.replaceChildren();
+      (choices || []).forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c;
+        opt.textContent = c;
+        sel.appendChild(opt);
+      });
+    }
+
+    function applyDashboardData(data) {
+      document.getElementById('kpi-spend').textContent = fmtPKR(data.total_spend);
+      document.getElementById('kpi-gst').textContent = fmtPKR(data.total_gst);
+      document.getElementById('kpi-count').textContent = `${(data.rows || []).length} entry(s) recorded`;
+
+      const tr = data.tax_result || {};
+      document.getElementById('kpi-tax').textContent = fmtPKR(tr.annual_tax || 0);
+      document.getElementById('kpi-monthly').textContent = fmtPKR(tr.monthly_tax || 0);
+      document.getElementById('kpi-rate').textContent = `Effective rate: ${tr.effective_rate || 0}%`;
+
+      document.getElementById('dash-summary').textContent = data.summary || '';
+      setChart('dash-chart', data.chart_url, 'No chart available.');
+      renderTable('dash-table', data.rows || []);
+      updateHistoryDropdown(data.history_choices);
+    }
+
+    // Manual Expense Save
+    const saveBtn = document.getElementById('save-expense-btn');
+    saveBtn.addEventListener('click', async () => {
+      const payload = {
+        vendor: document.getElementById('exp-vendor').value.trim(),
+        date: document.getElementById('exp-date').value,
+        category: document.getElementById('exp-category').value,
+        total_amount: document.getElementById('exp-total').value,
+        gst_amount: document.getElementById('exp-gst').value || 0,
+        annual_income: document.getElementById('annual-income').value,
+      };
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      try {
+        const res = await fetch('/api/expense', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          toast(data.error || 'Could not save receipt.', true);
+          return;
+        }
+        applyDashboardData(data);
+        document.getElementById('exp-vendor').value = '';
+        document.getElementById('exp-total').value = '';
+        document.getElementById('exp-gst').value = '0';
+        toast('Receipt saved to ledger.');
+      } catch (err) {
+        toast('Request failed: ' + err.message, true);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save Receipt';
+      }
+    });
+
+    // Receipt Photo Upload
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('receipt-files');
+    const previewStrip = document.getElementById('file-previews');
+
+    function renderPreviews(files) {
+      previewStrip.replaceChildren();
+      Array.from(files).forEach(file => {
+        const pill = document.createElement('div');
+        pill.className = 'preview-pill';
+        const img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        const span = document.createElement('span');
+        span.textContent = file.name;
+        pill.append(img, span);
+        previewStrip.appendChild(pill);
+      });
+    }
+    fileInput.addEventListener('change', () => renderPreviews(fileInput.files));
+    ['dragenter', 'dragover'].forEach(ev => dropzone.addEventListener(ev, e => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    }));
+    ['dragleave', 'drop'].forEach(ev => dropzone.addEventListener(ev, e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+    }));
+    dropzone.addEventListener('drop', e => {
+      fileInput.files = e.dataTransfer.files;
+      renderPreviews(fileInput.files);
+    });
+
+    const analyzeBtn = document.getElementById('analyze-btn');
+    analyzeBtn.addEventListener('click', async () => {
+      const formData = new FormData();
+      formData.append('annual_income', document.getElementById('annual-income').value);
+      for (const f of fileInput.files) formData.append('receipts', f);
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = 'Scanning...';
+      try {
+        const res = await fetch('/api/analyze', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (!res.ok) {
+          toast(data.error || 'Scan failed.', true);
+          return;
+        }
+        applyDashboardData(data);
+        toast('Receipt scan complete.');
+      } catch (err) {
+        toast('Network error: ' + err.message, true);
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = 'Scan & Analyze';
+      }
+    });
+
+    // History
+    async function loadHistoryReport() {
+      const selection = document.getElementById('history-select').value;
+      if (!selection) return;
+      const res = await fetch('/api/history/view', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ selection }),
+      });
+      const data = await res.json();
+      const agg = data.agg || {};
+      document.getElementById('hist-kpi-spend').textContent = fmtPKR(agg.total_spending || 0);
+      document.getElementById('hist-kpi-gst').textContent = fmtPKR(agg.total_gst || 0);
+      document.getElementById('hist-kpi-avg').textContent = fmtPKR(agg.avg_per_receipt || 0);
+      document.getElementById('hist-kpi-count').textContent = `${agg.receipt_count || 0} receipt(s)`;
+      document.getElementById('hist-kpi-top').textContent = agg.top_category || '—';
+      document.getElementById('hist-summary').textContent = data.summary || '';
+      setChart('hist-chart', data.chart_url, 'No chart available for this period yet.');
+      renderTable('hist-entries', data.entries || []);
+    }
+
+    document.getElementById('hist-view-btn').addEventListener('click', loadHistoryReport);
+    document.getElementById('history-select').addEventListener('change', loadHistoryReport);
+    document.getElementById('hist-delete-btn').addEventListener('click', async () => {
+      const selection = document.getElementById('history-select').value;
+      const res = await fetch('/api/history/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ selection }),
+      });
+      const data = await res.json();
+      updateHistoryDropdown(data.choices);
+      toast(data.status || 'History updated.');
+      loadHistoryReport();
+    });
+
+    // FBR Calculator
+    const calcInput = document.getElementById('calc-income');
+    const calcSlider = document.getElementById('calc-slider');
+    const sliderReadout = document.getElementById('slider-readout');
+    let calcTimer = null;
+
+    async function runCalculator(val) {
+      const income = Math.max(0, Number(val || 0));
+      sliderReadout.textContent = fmtPKR(income);
+      const res = await fetch('/api/quick-tax', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ income }),
+      });
+      const data = await res.json();
+      if (!res.ok) return;
+      const s = data.structured;
+      document.getElementById('calc-annual').textContent = fmtPKR(s.annual_tax);
+      document.getElementById('calc-monthly').textContent = fmtPKR(s.monthly_tax);
+      document.getElementById('calc-rate').textContent = `${s.effective_rate}%`;
+      document.getElementById('calc-takehome').textContent = fmtPKR(Math.max(0, (s.annual_income - s.annual_tax) / 12));
+      document.getElementById('calc-output').textContent = data.result;
+
+      const maxTax = Math.max(1, ...s.slab_breakdown.map(b => b.tax));
+      const container = document.getElementById('slab-bars');
+      container.replaceChildren();
+      s.slab_breakdown.forEach(b => {
+        const row = document.createElement('div');
+        const meta = document.createElement('div');
+        meta.className = 'slab-meta';
+
+        const left = document.createElement('span');
+        left.textContent = `${b.slab} (${b.rate})`;
+        const right = document.createElement('span');
+        right.className = 'mono';
+        right.textContent = fmtPKR(b.tax);
+        meta.append(left, right);
+
+        const track = document.createElement('div');
+        track.className = 'slab-track';
+        const fill = document.createElement('div');
+        fill.className = 'slab-fill';
+        fill.style.width = `${Math.max(b.tax > 0 ? 5 : 2, Math.round((b.tax / maxTax) * 100))}%`;
+        track.appendChild(fill);
+
+        row.append(meta, track);
+        container.appendChild(row);
+      });
+    }
+
+    function scheduleCalc(val) {
+      clearTimeout(calcTimer);
+      calcTimer = setTimeout(() => runCalculator(val), 80);
+    }
+    calcSlider.addEventListener('input', () => {
+      calcInput.value = calcSlider.value;
+      sliderReadout.textContent = fmtPKR(calcSlider.value);
+      scheduleCalc(calcSlider.value);
+    });
+    calcInput.addEventListener('input', () => {
+      const v = Number(calcInput.value || 0);
+      if (v <= Number(calcSlider.max)) calcSlider.value = v;
+      scheduleCalc(v);
+    });
+    runCalculator(calcInput.value);
+
+    // Chat
+    const chatFeed = document.getElementById('chat-feed');
+    const chatInput = document.getElementById('chat-input');
+
+    function renderChat(history) {
+      chatFeed.replaceChildren();
+      if (!history || !history.length) {
+        const div = document.createElement('div');
+        div.className = 'msg assistant';
+        div.textContent = 'Ask any question about Pakistan FBR income tax slabs, deductions, or your logged expenses.';
+        chatFeed.appendChild(div);
+        return;
+      }
+      history.forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'msg ' + (m.role === 'user' ? 'user' : 'assistant');
+        div.textContent = m.content;
+        chatFeed.appendChild(div);
+      });
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    async function sendChat(override = null) {
+      const message = (override ?? chatInput.value).trim();
+      if (!message) return;
+      chatInput.value = '';
+
+      const userDiv = document.createElement('div');
+      userDiv.className = 'msg user';
+      userDiv.textContent = message;
+      chatFeed.appendChild(userDiv);
+
+      const waitDiv = document.createElement('div');
+      waitDiv.className = 'msg assistant';
+      waitDiv.textContent = 'Thinking...';
+      chatFeed.appendChild(waitDiv);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          waitDiv.remove();
+          toast(data.error || 'Chat request failed.', true);
+          return;
+        }
+        renderChat(data.history);
+      } catch (err) {
+        waitDiv.remove();
+        toast('Network error: ' + err.message, true);
+      }
+    }
+
+    document.getElementById('chat-send-btn').addEventListener('click', () => sendChat());
+    chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+    document.querySelectorAll('.prompt-btn').forEach(btn => {
+      btn.addEventListener('click', () => sendChat(btn.textContent));
+    });
+    document.getElementById('chat-clear-btn').addEventListener('click', async () => {
+      await fetch('/api/chat/clear', { method: 'POST' });
+      renderChat([]);
+      toast('Conversation cleared.');
+    });
+  </script>
+</body>
+</html>

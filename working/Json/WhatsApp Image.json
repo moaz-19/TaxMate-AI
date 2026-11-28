@@ -1,0 +1,46 @@
+{
+  "receipt": {
+    "store_info": {
+      "name": "Sweet Creme",
+      "branch": "Thokar",
+      "order_type": "TAKE AWAY"
+    },
+    "transaction_info": {
+      "date": "2026-05-01",
+      "start_time": "08:33 PM",
+      "end_time": "08:33 PM",
+      "invoice_number": "1777649572272-7zwvn",
+      "order_number": "01-05-26-00147",
+      "kot_number": "93",
+      "order_taker": "Thokar",
+      "cashier": "Thokar",
+      "customer": "Walk In"
+    },
+    "items": [
+      {
+        "description": "WAFFLE CONE- VANILA BASE",
+        "quantity": 4,
+        "rate": 163.79,
+        "amount": 655.17
+      }
+    ],
+    "financials": {
+      "bill_excluding_gst": 655.17,
+      "tax": {
+        "description": "Sales Tax @ 16%",
+        "amount": 104.83
+      },
+      "grand_total": 760,
+      "tax_id": "180587260501203325552"
+    },
+    "payment": {
+      "mode_of_payment": "Cash at Branch",
+      "cash_paid": 1000,
+      "change_return": 240
+    },
+    "system_info": {
+      "prepared_by": "LucrumERP",
+      "printed_at": "01/05/2026 20:33:25"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+# TaxMate AI – requirements.txt
+# Hugging Face Spaces compatible (all free & open-source)
+
+# ── OCR ──────────────────────────────────────────────────
+paddlepaddle>=2.6.0
+paddleocr>=2.7.0
+
+# ── AI Chat ──────────────────────────────────────────────
+groq>=0.9.0
+
+# ── UI / Web Server ──────────────────────────────────────
+gradio>=4.26.0
+flask>=3.0.0
+
+# ── Data Processing ──────────────────────────────────────
+pandas>=2.0.0
+numpy>=1.24.0
+Pillow>=10.0.0
+matplotlib>=3.7.0
+regex>=2023.6.3
+python-dateutil>=2.8.2
+
+# ── Urdu / Arabic Text Rendering ─────────────────────────
+arabic-reshaper>=3.0.0
+python-bidi>=0.4.2

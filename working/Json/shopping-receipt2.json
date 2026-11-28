@@ -1,0 +1,75 @@
+{
+  "receipt": {
+    "store_info": {
+      "name": "WALL-MART-SUPERSTORE",
+      "address": "888 WALL STORE ST WALL ST CITY, LA 88888",
+      "phone": "(888) 888 - 8888",
+      "manager": "TOD LINGA"
+    },
+    "transaction_info": {
+      "date": "10/17/2020",
+      "time": "16:12",
+      "store_number": "2323",
+      "operator_number": "23432435",
+      "terminal_number": "51",
+      "transaction_number": "4354",
+      "tc_number": "1752 5627 3145 9811 0000"
+    },
+    "items": [
+      {
+        "item_code": "075953630184",
+        "description": "HAND TOWEL",
+        "quantity": 1,
+        "unit_price": 2.97,
+        "total_price": 2.97
+      },
+      {
+        "item_code": "068949055223",
+        "description": "GATORADE",
+        "quantity": 1,
+        "unit_price": 2.00,
+        "total_price": 2.00
+      },
+      {
+        "item_code": "036231552452",
+        "description": "T-SHIRT",
+        "quantity": 1,
+        "unit_price": 16.88,
+        "total_price": 16.88
+      },
+      {
+        "item_code": "088348997350",
+        "description": "PUSH PINS",
+        "quantity": 1,
+        "unit_price": 1.24,
+        "total_price": 1.24
+      }
+    ],
+    "financials": {
+      "subtotal": 23.09,
+      "taxes": [
+        {
+          "description": "TAX 1 (7.89%)",
+          "amount": 2.90
+        },
+        {
+          "description": "TAX 2 (4.90%)",
+          "amount": 1.28
+        }
+      ],
+      "total": 27.27
+    },
+    "payment": {
+      "method": "CREDIT",
+      "card_number": "**** **** *** 9999",
+      "amount_tendered": 27.27,
+      "change_due": 0.00,
+      "approval_code": "77W166",
+      "reference_number": "307171075528",
+      "terminal_id": "5419885359"
+    },
+    "summary": {
+      "items_sold": 4
+    }
+  }
+}

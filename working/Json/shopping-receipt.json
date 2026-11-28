@@ -1,0 +1,56 @@
+{
+  "receipt": {
+    "store_info": {
+      "name": "SHOPPING CENTER",
+      "address": "123543 MAIN ST PORTCITY CALIFORNIA 19210",
+      "phone": null,
+      "email": null
+    },
+    "transaction_info": {
+      "date": "03/07/2017",
+      "time": "10:45AM",
+      "invoice_number": "654238",
+      "auth_code": "192107",
+      "cashier": null,
+      "register": null
+    },
+    "items": [
+      {
+        "item_code": "19-728",
+        "description": "Battery 18V 3.0Ah",
+        "quantity": 2,
+        "unit_price": null,
+        "total_price": 32.96
+      },
+      {
+        "item_code": "74-013",
+        "description": "Hard EVA Travel Case",
+        "quantity": 1,
+        "unit_price": 9.99,
+        "total_price": 9.99
+      },
+      {
+        "item_code": "18-326",
+        "description": "70 in 1 Magnetic Driver Kit",
+        "quantity": 1,
+        "unit_price": 23.99,
+        "total_price": 23.99
+      }
+    ],
+    "financials": {
+      "subtotal": null,
+      "tax": {
+        "description": "Incl. VAT (20%)",
+        "amount": 19.98
+      },
+      "total": 119.88,
+      "discount": null
+    },
+    "payment": {
+      "method": "Bank Card",
+      "card_number": "**** **** **** 7211",
+      "amount_paid": 119.88,
+      "status": "APPROVED"
+    }
+  }
+}
