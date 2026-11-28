@@ -12,6 +12,8 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from flask_app import app
 
+import utils.transport
+import utils.session
 if __name__ == '__main__':
     port = str(os.environ.get('PORT', os.environ.get('FLASK_PORT', '7860')))
     gunicorn_bin = shutil.which('gunicorn')

@@ -4,7 +4,15 @@ from datetime import datetime
 
 import pandas as pd
 from groq import Groq
-import gradio as gr
+
+try:
+    import gradio as gr
+except ImportError:
+    gr = None
+
+
+def _gr_update(**kwargs):
+    return gr.update(**kwargs) if gr is not None else kwargs
 
 from .categorizer import categorize_line_items, categorize_vendor, extract_line_items_direct
 from .charting import make_receipt_chart, make_history_chart
@@ -21,7 +29,7 @@ from .tax_engine import compute_tax, find_deductibles
 
 # ── Main receipt processor ────────────────────────────────────────────────────
 
-def process_images(images, annual_income_input, state: dict, request: gr.Request = None):
+def process_images(images, annual_income_input, state: dict, request=None):
     session_id = request.session_hash if request else 'default'
     history_mgr = get_history_manager(session_id)
 
@@ -219,7 +227,7 @@ def process_images(images, annual_income_input, state: dict, request: gr.Request
 
 # ── History viewer ────────────────────────────────────────────────────────────
 
-def view_history(selection: str, request: gr.Request = None, country_code: str = DEFAULT_COUNTRY_CODE):
+def view_history(selection: str, request=None, country_code: str = DEFAULT_COUNTRY_CODE):
     """Called when the user selects a period or receipt in the history dropdown."""
     session_id = request.session_hash if request else 'default'
     history_mgr = get_history_manager(session_id, country_code=country_code)
@@ -242,7 +250,7 @@ def view_history(selection: str, request: gr.Request = None, country_code: str =
     return summary, chart_path, _history_table(entries, country)
 
 
-def delete_history_entry(selection: str, request: gr.Request = None, country_code: str = DEFAULT_COUNTRY_CODE):
+def delete_history_entry(selection: str, request=None, country_code: str = DEFAULT_COUNTRY_CODE):
     """
     Delete the currently selected individual receipt from history.
     Year / Month / All Time selections are protected — cannot be deleted.
@@ -257,8 +265,8 @@ def delete_history_entry(selection: str, request: gr.Request = None, country_cod
             or selection.startswith('Month:')):
         new_choices = history_mgr.dropdown_choices()
         return (
-            gr.update(choices=new_choices, value=new_choices[0] if new_choices else None),
-            gr.update(), gr.update(), gr.update(),
+            _gr_update(choices=new_choices, value=new_choices[0] if new_choices else None),
+            _gr_update(), _gr_update(), _gr_update(),
             'Select a specific receipt entry to delete (not a Year/Month filter).',
         )
 
@@ -266,15 +274,15 @@ def delete_history_entry(selection: str, request: gr.Request = None, country_cod
     if not history_mgr.delete_by_label(selection):
         new_choices = history_mgr.dropdown_choices()
         return (
-            gr.update(choices=new_choices, value=new_choices[0] if new_choices else None),
-            gr.update(), gr.update(), gr.update(),
+            _gr_update(choices=new_choices, value=new_choices[0] if new_choices else None),
+            _gr_update(), _gr_update(), _gr_update(),
             'Entry not found.',
         )
 
     new_choices = history_mgr.dropdown_choices()
     new_val = new_choices[0] if new_choices else None
     return (
-        gr.update(choices=new_choices, value=new_val),
+        _gr_update(choices=new_choices, value=new_val),
         '',        # clear summary
         None,      # clear chart
         '',        # clear table
@@ -357,13 +365,11 @@ def _history_summary(agg: dict, selection: str, country: dict | None = None) -> 
 # ── Dropdown helpers ──────────────────────────────────────────────────────────
 
 def _update_dropdown(choices: list):
-    import gradio as gr
-    return gr.update(choices=choices, value=choices[0] if choices else None)
+    return _gr_update(choices=choices, value=choices[0] if choices else None)
 
 
 def _no_change_dropdown():
-    import gradio as gr
-    return gr.update()
+    return _gr_update()
 
 
 def get_initial_dropdown_choices() -> list:
@@ -373,7 +379,7 @@ def get_initial_dropdown_choices() -> list:
 
 # ── Chat ──────────────────────────────────────────────────────────────────────
 
-def chat_fn(user_message, history, state: dict, request: gr.Request = None, country_code: str = DEFAULT_COUNTRY_CODE):
+def chat_fn(user_message, history, state: dict, request=None, country_code: str = DEFAULT_COUNTRY_CODE):
     groq_api_key = GROQ_API_KEY
     if not groq_api_key or groq_api_key.strip() == '':
         history = history or []
